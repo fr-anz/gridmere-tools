@@ -1,0 +1,169 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (X.Y.Z)'
+        required: true
+        default: '1.0.0'
+        type: string
+      bundler:
+        description: 'Packager (nuitka compiles to native code; pyinstaller bundles bytecode)'
+        required: true
+        default: 'nuitka'
+        type: choice
+        options:
+          - nuitka
+          - pyinstaller
+      bundle_tesseract:
+        description: 'Embed Tesseract OCR inside the .exe (no separate install needed)'
+        required: false
+        default: true
+        type: boolean
+      create_release:
+        description: 'Also create a GitHub Release with GridmereFisher.exe attached'
+        required: false
+        default: false
+        type: boolean
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine release version
+        id: meta
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "push") {
+            $ver = "${{ github.ref_name }}".TrimStart('v', 'V')
+            $makeRelease = "true"
+          } else {
+            $ver = "${{ inputs.version }}".TrimStart('v', 'V')
+            $makeRelease = "${{ inputs.create_release }}"
+          }
+          if ($ver -notmatch '^\d+\.\d+\.\d+$') {
+            throw "Invalid version '$ver'. Expected X.Y.Z (e.g. 1.0.0)."
+          }
+          echo "version=$ver" >> $env:GITHUB_OUTPUT
+          echo "create_release=$makeRelease" >> $env:GITHUB_OUTPUT
+
+      - name: Verify license secrets are set
+        shell: pwsh
+        env:
+          LICENSE_API_URL: ${{ secrets.LICENSE_API_URL }}
+          LICENSE_PUBLIC_KEY: ${{ secrets.LICENSE_PUBLIC_KEY }}
+        run: |
+          if (-not $env:LICENSE_API_URL) {
+            throw "Missing repo secret LICENSE_API_URL. Set it in Settings -> Secrets -> Actions or via 'gh secret set LICENSE_API_URL'."
+          }
+          if (-not $env:LICENSE_PUBLIC_KEY) {
+            throw "Missing repo secret LICENSE_PUBLIC_KEY. Set it via 'gh secret set LICENSE_PUBLIC_KEY'."
+          }
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install Python dependencies & bundler
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          if ("${{ inputs.bundler || 'nuitka' }}" -eq "pyinstaller") {
+            pip install pyinstaller
+          } else {
+            pip install nuitka ordered-set zstandard
+          }
+
+      - name: Install Tesseract OCR for bundling
+        if: ${{ github.event_name == 'push' || inputs.bundle_tesseract }}
+        id: tess
+        shell: pwsh
+        run: |
+          choco install -y tesseract --no-progress
+          $tessExe = if (Test-Path "C:\Program Files\Tesseract-OCR\tesseract.exe") {
+            "C:\Program Files\Tesseract-OCR\tesseract.exe"
+          } elseif (Test-Path "C:\Program Files (x86)\Tesseract-OCR\tesseract.exe") {
+            "C:\Program Files (x86)\Tesseract-OCR\tesseract.exe"
+          } else {
+            (Get-Command tesseract -ErrorAction SilentlyContinue).Source
+          }
+          if (-not $tessExe) {
+            throw "Tesseract executable was not found after install."
+          }
+          $tessDir = Split-Path -Parent $tessExe
+          echo "dir=$tessDir" >> $env:GITHUB_OUTPUT
+
+      - name: Run Windows unit tests
+        shell: pwsh
+        run: |
+          python -m unittest tests/test_windows.py tests/test_license.py tests/test_updater.py tests/test_config.py tests/test_brain.py -v
+
+      - name: Compile GridmereFisher.exe
+        shell: pwsh
+        env:
+          LICENSE_API_URL: ${{ secrets.LICENSE_API_URL }}
+          LICENSE_PUBLIC_KEY: ${{ secrets.LICENSE_PUBLIC_KEY }}
+        run: |
+          $bundler = "${{ inputs.bundler || 'nuitka' }}"
+          $argsList = @(
+            "build_windows.py",
+            "--version", "${{ steps.meta.outputs.version }}",
+            "--bundler", $bundler,
+            "--api-url", $env:LICENSE_API_URL,
+            "--public-key", $env:LICENSE_PUBLIC_KEY
+          )
+          $tessDir = "${{ steps.tess.outputs.dir }}"
+          if ($tessDir -and (Test-Path "$tessDir\tesseract.exe")) {
+            $argsList += @("--tesseract-dir", $tessDir)
+          }
+          python @argsList
+
+      - name: Compute SHA-256 & write build summary
+        id: hash
+        shell: pwsh
+        run: |
+          $exe = "dist\GridmereFisher.exe"
+          if (-not (Test-Path $exe)) { throw "Expected $exe was not produced." }
+          $sha = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLower()
+          "$sha  GridmereFisher.exe" | Out-File -Encoding ascii "dist\SHA256SUMS.txt"
+          echo "sha256=$sha" >> $env:GITHUB_OUTPUT
+          $sizeMb = [math]::Round((Get-Item $exe).Length / 1MB, 1)
+          @"
+          ## Gridmere Fisher v${{ steps.meta.outputs.version }}
+          - **File:** ``GridmereFisher.exe`` ($sizeMb MB)
+          - **SHA-256:** ``$sha``
+          - **Publish update command (after uploading .exe to your HTTPS host):**
+            ``````bash
+            node license-worker/scripts/admin.mjs release ${{ steps.meta.outputs.version }} https://YOUR_HOST/GridmereFisher-${{ steps.meta.outputs.version }}.exe $sha "Release notes"
+            ``````
+          "@ >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload Windows executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GridmereFisher-v${{ steps.meta.outputs.version }}-windows
+          path: |
+            dist/GridmereFisher.exe
+            dist/SHA256SUMS.txt
+          retention-days: 30
+
+      - name: Create GitHub Release
+        if: ${{ steps.meta.outputs.create_release == 'true' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "v${{ steps.meta.outputs.version }}"
+          $notes = "Gridmere Fisher $tag`n`nSHA-256: ``${{ steps.hash.outputs.sha256 }}``"
+          gh release create $tag dist\GridmereFisher.exe dist\SHA256SUMS.txt --title "Gridmere Fisher $tag" --notes $notes

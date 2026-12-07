@@ -1,0 +1,1652 @@
+{
+ "tiny_goldfish": {
+  "w": 33,
+  "h": 26,
+  "area": 571,
+  "mean_bgr": [
+   48.2,
+   98.0,
+   213.1
+  ],
+  "dark_frac": 0.03
+ },
+ "tiny_herring": {
+  "w": 38,
+  "h": 18,
+  "area": 426,
+  "mean_bgr": [
+   130.6,
+   126.1,
+   134.0
+  ],
+  "dark_frac": 0.04
+ },
+ "tiny_pufferfish": {
+  "w": 33,
+  "h": 31,
+  "area": 740,
+  "mean_bgr": [
+   79.1,
+   175.9,
+   237.0
+  ],
+  "dark_frac": 0.02
+ },
+ "tiny_piranha": {
+  "w": 36,
+  "h": 28,
+  "area": 579,
+  "mean_bgr": [
+   182.0,
+   137.4,
+   108.0
+  ],
+  "dark_frac": 0.04
+ },
+ "tiny_tuna": {
+  "w": 28,
+  "h": 20,
+  "area": 324,
+  "mean_bgr": [
+   202.6,
+   131.2,
+   53.3
+  ],
+  "dark_frac": 0.06
+ },
+ "tiny_burnt_fish": {
+  "w": 33,
+  "h": 20,
+  "area": 451,
+  "mean_bgr": [
+   19.6,
+   19.6,
+   19.6
+  ],
+  "dark_frac": 0.99
+ },
+ "tiny_lavafish": {
+  "w": 36,
+  "h": 23,
+  "area": 592,
+  "mean_bgr": [
+   71.3,
+   78.3,
+   193.4
+  ],
+  "dark_frac": 0.0
+ },
+ "tiny_inferno_angler": {
+  "w": 41,
+  "h": 36,
+  "area": 1060,
+  "mean_bgr": [
+   43.9,
+   80.0,
+   190.8
+  ],
+  "dark_frac": 0.0
+ },
+ "tiny_obsidian_fish": {
+  "w": 41,
+  "h": 23,
+  "area": 685,
+  "mean_bgr": [
+   194.0,
+   54.6,
+   129.3
+  ],
+  "dark_frac": 0.0
+ },
+ "tiny_volcano_fish": {
+  "w": 38,
+  "h": 23,
+  "area": 595,
+  "mean_bgr": [
+   33.6,
+   68.5,
+   115.8
+  ],
+  "dark_frac": 0.5
+ },
+ "tiny_radioactive_fish": {
+  "w": 41,
+  "h": 28,
+  "area": 757,
+  "mean_bgr": [
+   64.5,
+   168.7,
+   116.8
+  ],
+  "dark_frac": 0.0
+ },
+ "tiny_distinguished_gentleman_fish": {
+  "w": 31,
+  "h": 28,
+  "area": 477,
+  "mean_bgr": [
+   146.2,
+   83.0,
+   43.5
+  ],
+  "dark_frac": 0.22
+ },
+ "tiny_fish_with_three_eyes": {
+  "w": 46,
+  "h": 41,
+  "area": 1126,
+  "mean_bgr": [
+   79.7,
+   181.8,
+   114.6
+  ],
+  "dark_frac": 0.02
+ },
+ "tiny_two_headed_fish": {
+  "w": 51,
+  "h": 41,
+  "area": 1391,
+  "mean_bgr": [
+   152.2,
+   144.4,
+   142.0
+  ],
+  "dark_frac": 0.03
+ },
+ "tiny_mahi_mahi": {
+  "w": 41,
+  "h": 28,
+  "area": 661,
+  "mean_bgr": [
+   92.4,
+   155.5,
+   112.6
+  ],
+  "dark_frac": 0.03
+ },
+ "tiny_icefish": {
+  "w": 41,
+  "h": 28,
+  "area": 806,
+  "mean_bgr": [
+   218.2,
+   210.6,
+   96.6
+  ],
+  "dark_frac": 0.0
+ },
+ "tiny_candy_cane_fish": {
+  "w": 28,
+  "h": 20,
+  "area": 424,
+  "mean_bgr": [
+   147.6,
+   129.3,
+   187.6
+  ],
+  "dark_frac": 0.04
+ },
+ "tiny_snowman_fish": {
+  "w": 41,
+  "h": 36,
+  "area": 1008,
+  "mean_bgr": [
+   165.0,
+   132.5,
+   127.1
+  ],
+  "dark_frac": 0.13
+ },
+ "tiny_penguinfish": {
+  "w": 28,
+  "h": 20,
+  "area": 469,
+  "mean_bgr": [
+   62.6,
+   72.0,
+   78.1
+  ],
+  "dark_frac": 0.73
+ },
+ "tiny_polarbear_fish": {
+  "w": 38,
+  "h": 28,
+  "area": 938,
+  "mean_bgr": [
+   216.8,
+   199.2,
+   192.7
+  ],
+  "dark_frac": 0.0
+ },
+ "tiny_rainbowfish": {
+  "w": 41,
+  "h": 36,
+  "area": 1203,
+  "mean_bgr": [
+   141.5,
+   170.0,
+   161.9
+  ],
+  "dark_frac": 0.01
+ },
+ "tiny_lovefish": {
+  "w": 48,
+  "h": 38,
+  "area": 1336,
+  "mean_bgr": [
+   183.5,
+   119.2,
+   109.2
+  ],
+  "dark_frac": 0.0
+ },
+ "tiny_goof_fish": {
+  "w": 36,
+  "h": 33,
+  "area": 927,
+  "mean_bgr": [
+   145.8,
+   69.7,
+   194.6
+  ],
+  "dark_frac": 0.0
+ },
+ "tiny_venomous_looking_fish": {
+  "w": 33,
+  "h": 31,
+  "area": 767,
+  "mean_bgr": [
+   75.1,
+   178.6,
+   210.6
+  ],
+  "dark_frac": 0.02
+ },
+ "tiny_clownfish": {
+  "w": 36,
+  "h": 33,
+  "area": 786,
+  "mean_bgr": [
+   108.8,
+   160.8,
+   100.5
+  ],
+  "dark_frac": 0.0
+ },
+ "tiny_cloudfish": {
+  "w": 41,
+  "h": 38,
+  "area": 1249,
+  "mean_bgr": [
+   211.5,
+   196.4,
+   191.6
+  ],
+  "dark_frac": 0.05
+ },
+ "tiny_birdfish": {
+  "w": 33,
+  "h": 28,
+  "area": 714,
+  "mean_bgr": [
+   186.4,
+   137.8,
+   82.2
+  ],
+  "dark_frac": 0.02
+ },
+ "tiny_balloonfish": {
+  "w": 36,
+  "h": 36,
+  "area": 718,
+  "mean_bgr": [
+   120.4,
+   87.3,
+   206.0
+  ],
+  "dark_frac": 0.0
+ },
+ "tiny_sunfish": {
+  "w": 38,
+  "h": 38,
+  "area": 1027,
+  "mean_bgr": [
+   107.0,
+   197.7,
+   235.1
+  ],
+  "dark_frac": 0.01
+ },
+ "tiny_moonfish": {
+  "w": 46,
+  "h": 38,
+  "area": 1246,
+  "mean_bgr": [
+   200.8,
+   172.0,
+   155.6
+  ],
+  "dark_frac": 0.01
+ },
+ "small_goldfish": {
+  "w": 46,
+  "h": 38,
+  "area": 1005,
+  "mean_bgr": [
+   48.9,
+   115.5,
+   226.1
+  ],
+  "dark_frac": 0.02
+ },
+ "small_herring": {
+  "w": 51,
+  "h": 23,
+  "area": 701,
+  "mean_bgr": [
+   136.8,
+   130.7,
+   134.4
+  ],
+  "dark_frac": 0.03
+ },
+ "small_pufferfish": {
+  "w": 48,
+  "h": 46,
+  "area": 1639,
+  "mean_bgr": [
+   81.2,
+   178.3,
+   238.5
+  ],
+  "dark_frac": 0.01
+ },
+ "small_piranha": {
+  "w": 43,
+  "h": 33,
+  "area": 825,
+  "mean_bgr": [
+   192.5,
+   147.0,
+   110.5
+  ],
+  "dark_frac": 0.02
+ },
+ "small_tuna": {
+  "w": 41,
+  "h": 31,
+  "area": 753,
+  "mean_bgr": [
+   214.3,
+   140.7,
+   52.5
+  ],
+  "dark_frac": 0.03
+ },
+ "small_burnt_fish": {
+  "w": 41,
+  "h": 26,
+  "area": 736,
+  "mean_bgr": [
+   18.7,
+   18.7,
+   18.7
+  ],
+  "dark_frac": 0.99
+ },
+ "small_lavafish": {
+  "w": 43,
+  "h": 31,
+  "area": 925,
+  "mean_bgr": [
+   64.6,
+   96.0,
+   204.5
+  ],
+  "dark_frac": 0.0
+ },
+ "small_inferno_angler": {
+  "w": 56,
+  "h": 48,
+  "area": 1951,
+  "mean_bgr": [
+   43.3,
+   82.4,
+   191.2
+  ],
+  "dark_frac": 0.0
+ },
+ "small_obsidian_fish": {
+  "w": 48,
+  "h": 31,
+  "area": 915,
+  "mean_bgr": [
+   193.4,
+   60.1,
+   132.9
+  ],
+  "dark_frac": 0.0
+ },
+ "small_volcano_fish": {
+  "w": 46,
+  "h": 28,
+  "area": 906,
+  "mean_bgr": [
+   32.8,
+   68.8,
+   120.7
+  ],
+  "dark_frac": 0.48
+ },
+ "small_radioactive_fish": {
+  "w": 56,
+  "h": 38,
+  "area": 1366,
+  "mean_bgr": [
+   64.2,
+   178.7,
+   133.6
+  ],
+  "dark_frac": 0.0
+ },
+ "small_distinguished_gentleman_fish": {
+  "w": 43,
+  "h": 36,
+  "area": 880,
+  "mean_bgr": [
+   146.0,
+   83.5,
+   44.0
+  ],
+  "dark_frac": 0.21
+ },
+ "small_fish_with_three_eyes": {
+  "w": 56,
+  "h": 46,
+  "area": 1614,
+  "mean_bgr": [
+   77.5,
+   189.3,
+   116.6
+  ],
+  "dark_frac": 0.01
+ },
+ "small_two_headed_fish": {
+  "w": 56,
+  "h": 43,
+  "area": 1726,
+  "mean_bgr": [
+   155.4,
+   148.9,
+   147.2
+  ],
+  "dark_frac": 0.02
+ },
+ "small_mahi_mahi": {
+  "w": 56,
+  "h": 38,
+  "area": 1385,
+  "mean_bgr": [
+   97.5,
+   172.2,
+   117.9
+  ],
+  "dark_frac": 0.02
+ },
+ "small_icefish": {
+  "w": 59,
+  "h": 43,
+  "area": 1628,
+  "mean_bgr": [
+   220.2,
+   213.1,
+   88.3
+  ],
+  "dark_frac": 0.0
+ },
+ "small_candy_cane_fish": {
+  "w": 38,
+  "h": 28,
+  "area": 834,
+  "mean_bgr": [
+   152.4,
+   136.7,
+   187.5
+  ],
+  "dark_frac": 0.02
+ },
+ "small_snowman_fish": {
+  "w": 59,
+  "h": 48,
+  "area": 1941,
+  "mean_bgr": [
+   176.1,
+   148.6,
+   134.5
+  ],
+  "dark_frac": 0.13
+ },
+ "small_penguinfish": {
+  "w": 43,
+  "h": 31,
+  "area": 1085,
+  "mean_bgr": [
+   62.2,
+   72.1,
+   78.4
+  ],
+  "dark_frac": 0.73
+ },
+ "small_polarbear_fish": {
+  "w": 46,
+  "h": 36,
+  "area": 1396,
+  "mean_bgr": [
+   223.5,
+   209.8,
+   203.3
+  ],
+  "dark_frac": 0.0
+ },
+ "small_rainbowfish": {
+  "w": 51,
+  "h": 43,
+  "area": 1719,
+  "mean_bgr": [
+   136.9,
+   166.1,
+   154.8
+  ],
+  "dark_frac": 0.03
+ },
+ "small_lovefish": {
+  "w": 59,
+  "h": 46,
+  "area": 1981,
+  "mean_bgr": [
+   189.0,
+   125.4,
+   108.1
+  ],
+  "dark_frac": 0.0
+ },
+ "small_goof_fish": {
+  "w": 48,
+  "h": 46,
+  "area": 1745,
+  "mean_bgr": [
+   146.2,
+   70.6,
+   201.8
+  ],
+  "dark_frac": 0.0
+ },
+ "small_venomous_looking_fish": {
+  "w": 46,
+  "h": 46,
+  "area": 1423,
+  "mean_bgr": [
+   80.2,
+   195.6,
+   222.0
+  ],
+  "dark_frac": 0.01
+ },
+ "small_clownfish": {
+  "w": 46,
+  "h": 43,
+  "area": 1292,
+  "mean_bgr": [
+   116.2,
+   170.6,
+   107.2
+  ],
+  "dark_frac": 0.0
+ },
+ "small_cloudfish": {
+  "w": 59,
+  "h": 54,
+  "area": 2538,
+  "mean_bgr": [
+   215.8,
+   202.9,
+   198.2
+  ],
+  "dark_frac": 0.09
+ },
+ "small_birdfish": {
+  "w": 48,
+  "h": 38,
+  "area": 1294,
+  "mean_bgr": [
+   180.8,
+   137.8,
+   87.8
+  ],
+  "dark_frac": 0.02
+ },
+ "small_balloonfish": {
+  "w": 51,
+  "h": 38,
+  "area": 1437,
+  "mean_bgr": [
+   120.5,
+   89.6,
+   211.9
+  ],
+  "dark_frac": 0.0
+ },
+ "small_sunfish": {
+  "w": 48,
+  "h": 48,
+  "area": 1605,
+  "mean_bgr": [
+   98.6,
+   197.9,
+   235.7
+  ],
+  "dark_frac": 0.01
+ },
+ "small_moonfish": {
+  "w": 54,
+  "h": 51,
+  "area": 2147,
+  "mean_bgr": [
+   205.3,
+   177.5,
+   160.2
+  ],
+  "dark_frac": 0.01
+ },
+ "medium_goldfish": {
+  "w": 54,
+  "h": 46,
+  "area": 1414,
+  "mean_bgr": [
+   57.1,
+   117.2,
+   225.7
+  ],
+  "dark_frac": 0.02
+ },
+ "medium_herring": {
+  "w": 66,
+  "h": 28,
+  "area": 1141,
+  "mean_bgr": [
+   149.1,
+   143.8,
+   147.4
+  ],
+  "dark_frac": 0.02
+ },
+ "medium_pufferfish": {
+  "w": 59,
+  "h": 56,
+  "area": 2398,
+  "mean_bgr": [
+   83.8,
+   186.8,
+   240.9
+  ],
+  "dark_frac": 0.01
+ },
+ "medium_piranha": {
+  "w": 56,
+  "h": 41,
+  "area": 1405,
+  "mean_bgr": [
+   194.0,
+   150.0,
+   117.7
+  ],
+  "dark_frac": 0.01
+ },
+ "medium_tuna": {
+  "w": 56,
+  "h": 38,
+  "area": 1315,
+  "mean_bgr": [
+   221.2,
+   149.7,
+   57.0
+  ],
+  "dark_frac": 0.01
+ },
+ "medium_burnt_fish": {
+  "w": 54,
+  "h": 38,
+  "area": 1217,
+  "mean_bgr": [
+   18.8,
+   18.8,
+   18.8
+  ],
+  "dark_frac": 0.99
+ },
+ "medium_lavafish": {
+  "w": 56,
+  "h": 38,
+  "area": 1431,
+  "mean_bgr": [
+   60.6,
+   100.6,
+   206.6
+  ],
+  "dark_frac": 0.0
+ },
+ "medium_inferno_angler": {
+  "w": 66,
+  "h": 54,
+  "area": 2652,
+  "mean_bgr": [
+   46.2,
+   81.8,
+   187.5
+  ],
+  "dark_frac": 0.0
+ },
+ "medium_obsidian_fish": {
+  "w": 59,
+  "h": 36,
+  "area": 1317,
+  "mean_bgr": [
+   195.2,
+   56.4,
+   131.0
+  ],
+  "dark_frac": 0.0
+ },
+ "medium_volcano_fish": {
+  "w": 54,
+  "h": 31,
+  "area": 1345,
+  "mean_bgr": [
+   33.0,
+   72.8,
+   126.4
+  ],
+  "dark_frac": 0.44
+ },
+ "medium_radioactive_fish": {
+  "w": 64,
+  "h": 43,
+  "area": 1772,
+  "mean_bgr": [
+   68.2,
+   183.4,
+   140.8
+  ],
+  "dark_frac": 0.0
+ },
+ "medium_distinguished_gentleman_fish": {
+  "w": 54,
+  "h": 43,
+  "area": 1335,
+  "mean_bgr": [
+   144.2,
+   81.9,
+   39.9
+  ],
+  "dark_frac": 0.24
+ },
+ "medium_fish_with_three_eyes": {
+  "w": 64,
+  "h": 56,
+  "area": 2099,
+  "mean_bgr": [
+   75.2,
+   191.5,
+   110.1
+  ],
+  "dark_frac": 0.01
+ },
+ "medium_two_headed_fish": {
+  "w": 64,
+  "h": 51,
+  "area": 2214,
+  "mean_bgr": [
+   161.7,
+   155.2,
+   153.3
+  ],
+  "dark_frac": 0.02
+ },
+ "medium_mahi_mahi": {
+  "w": 64,
+  "h": 46,
+  "area": 1732,
+  "mean_bgr": [
+   104.9,
+   173.5,
+   117.0
+  ],
+  "dark_frac": 0.01
+ },
+ "medium_icefish": {
+  "w": 69,
+  "h": 51,
+  "area": 2113,
+  "mean_bgr": [
+   220.9,
+   213.6,
+   91.4
+  ],
+  "dark_frac": 0.0
+ },
+ "medium_candy_cane_fish": {
+  "w": 56,
+  "h": 43,
+  "area": 1841,
+  "mean_bgr": [
+   149.2,
+   136.6,
+   193.0
+  ],
+  "dark_frac": 0.01
+ },
+ "medium_snowman_fish": {
+  "w": 64,
+  "h": 54,
+  "area": 2336,
+  "mean_bgr": [
+   171.7,
+   145.0,
+   134.4
+  ],
+  "dark_frac": 0.14
+ },
+ "medium_penguinfish": {
+  "w": 54,
+  "h": 38,
+  "area": 1719,
+  "mean_bgr": [
+   67.3,
+   76.0,
+   82.6
+  ],
+  "dark_frac": 0.71
+ },
+ "medium_polarbear_fish": {
+  "w": 64,
+  "h": 48,
+  "area": 2507,
+  "mean_bgr": [
+   225.2,
+   212.0,
+   205.7
+  ],
+  "dark_frac": 0.0
+ },
+ "medium_rainbowfish": {
+  "w": 56,
+  "h": 51,
+  "area": 2160,
+  "mean_bgr": [
+   137.3,
+   171.7,
+   158.8
+  ],
+  "dark_frac": 0.02
+ },
+ "medium_lovefish": {
+  "w": 66,
+  "h": 51,
+  "area": 2368,
+  "mean_bgr": [
+   185.0,
+   123.1,
+   111.8
+  ],
+  "dark_frac": 0.0
+ },
+ "medium_goof_fish": {
+  "w": 59,
+  "h": 59,
+  "area": 2711,
+  "mean_bgr": [
+   151.1,
+   78.6,
+   206.1
+  ],
+  "dark_frac": 0.0
+ },
+ "medium_venomous_looking_fish": {
+  "w": 56,
+  "h": 54,
+  "area": 2158,
+  "mean_bgr": [
+   80.0,
+   198.8,
+   224.9
+  ],
+  "dark_frac": 0.01
+ },
+ "medium_clownfish": {
+  "w": 56,
+  "h": 51,
+  "area": 1882,
+  "mean_bgr": [
+   117.6,
+   174.1,
+   112.6
+  ],
+  "dark_frac": 0.0
+ },
+ "medium_cloudfish": {
+  "w": 64,
+  "h": 59,
+  "area": 3042,
+  "mean_bgr": [
+   219.2,
+   207.5,
+   203.3
+  ],
+  "dark_frac": 0.06
+ },
+ "medium_birdfish": {
+  "w": 56,
+  "h": 46,
+  "area": 1779,
+  "mean_bgr": [
+   187.7,
+   144.0,
+   89.8
+  ],
+  "dark_frac": 0.0
+ },
+ "medium_balloonfish": {
+  "w": 59,
+  "h": 46,
+  "area": 1951,
+  "mean_bgr": [
+   116.4,
+   86.3,
+   217.5
+  ],
+  "dark_frac": 0.0
+ },
+ "medium_sunfish": {
+  "w": 56,
+  "h": 56,
+  "area": 2190,
+  "mean_bgr": [
+   94.4,
+   194.8,
+   232.4
+  ],
+  "dark_frac": 0.02
+ },
+ "medium_moonfish": {
+  "w": 66,
+  "h": 56,
+  "area": 2887,
+  "mean_bgr": [
+   206.3,
+   179.1,
+   161.3
+  ],
+  "dark_frac": 0.02
+ },
+ "large_goldfish": {
+  "w": 66,
+  "h": 54,
+  "area": 2087,
+  "mean_bgr": [
+   54.9,
+   125.6,
+   231.4
+  ],
+  "dark_frac": 0.01
+ },
+ "large_herring": {
+  "w": 79,
+  "h": 33,
+  "area": 1560,
+  "mean_bgr": [
+   154.3,
+   148.7,
+   151.1
+  ],
+  "dark_frac": 0.02
+ },
+ "large_pufferfish": {
+  "w": 66,
+  "h": 64,
+  "area": 2987,
+  "mean_bgr": [
+   84.0,
+   184.6,
+   239.5
+  ],
+  "dark_frac": 0.01
+ },
+ "large_piranha": {
+  "w": 64,
+  "h": 46,
+  "area": 1753,
+  "mean_bgr": [
+   195.7,
+   150.3,
+   116.6
+  ],
+  "dark_frac": 0.01
+ },
+ "large_tuna": {
+  "w": 64,
+  "h": 46,
+  "area": 1803,
+  "mean_bgr": [
+   223.0,
+   152.3,
+   60.2
+  ],
+  "dark_frac": 0.01
+ },
+ "large_burnt_fish": {
+  "w": 66,
+  "h": 48,
+  "area": 1800,
+  "mean_bgr": [
+   25.2,
+   25.2,
+   25.2
+  ],
+  "dark_frac": 0.96
+ },
+ "large_lavafish": {
+  "w": 66,
+  "h": 46,
+  "area": 2042,
+  "mean_bgr": [
+   65.6,
+   99.7,
+   209.4
+  ],
+  "dark_frac": 0.0
+ },
+ "large_inferno_angler": {
+  "w": 69,
+  "h": 59,
+  "area": 3122,
+  "mean_bgr": [
+   45.6,
+   80.9,
+   187.7
+  ],
+  "dark_frac": 0.0
+ },
+ "large_obsidian_fish": {
+  "w": 69,
+  "h": 41,
+  "area": 1729,
+  "mean_bgr": [
+   198.9,
+   59.7,
+   135.8
+  ],
+  "dark_frac": 0.0
+ },
+ "large_volcano_fish": {
+  "w": 64,
+  "h": 36,
+  "area": 1696,
+  "mean_bgr": [
+   33.2,
+   69.4,
+   120.7
+  ],
+  "dark_frac": 0.49
+ },
+ "large_radioactive_fish": {
+  "w": 69,
+  "h": 46,
+  "area": 2043,
+  "mean_bgr": [
+   69.2,
+   180.0,
+   133.9
+  ],
+  "dark_frac": 0.0
+ },
+ "large_distinguished_gentleman_fish": {
+  "w": 64,
+  "h": 54,
+  "area": 1986,
+  "mean_bgr": [
+   144.9,
+   85.8,
+   50.9
+  ],
+  "dark_frac": 0.24
+ },
+ "large_fish_with_three_eyes": {
+  "w": 74,
+  "h": 61,
+  "area": 2776,
+  "mean_bgr": [
+   79.6,
+   192.4,
+   111.0
+  ],
+  "dark_frac": 0.03
+ },
+ "large_two_headed_fish": {
+  "w": 76,
+  "h": 59,
+  "area": 3087,
+  "mean_bgr": [
+   165.3,
+   158.8,
+   156.3
+  ],
+  "dark_frac": 0.02
+ },
+ "large_mahi_mahi": {
+  "w": 71,
+  "h": 51,
+  "area": 2134,
+  "mean_bgr": [
+   105.7,
+   175.9,
+   123.0
+  ],
+  "dark_frac": 0.01
+ },
+ "large_icefish": {
+  "w": 74,
+  "h": 56,
+  "area": 2339,
+  "mean_bgr": [
+   221.6,
+   214.9,
+   89.6
+  ],
+  "dark_frac": 0.0
+ },
+ "large_candy_cane_fish": {
+  "w": 74,
+  "h": 51,
+  "area": 3010,
+  "mean_bgr": [
+   153.6,
+   140.6,
+   196.1
+  ],
+  "dark_frac": 0.02
+ },
+ "large_snowman_fish": {
+  "w": 69,
+  "h": 56,
+  "area": 2752,
+  "mean_bgr": [
+   177.4,
+   152.6,
+   143.5
+  ],
+  "dark_frac": 0.11
+ },
+ "large_penguinfish": {
+  "w": 66,
+  "h": 46,
+  "area": 2498,
+  "mean_bgr": [
+   64.0,
+   75.3,
+   83.2
+  ],
+  "dark_frac": 0.71
+ },
+ "large_polarbear_fish": {
+  "w": 76,
+  "h": 54,
+  "area": 3471,
+  "mean_bgr": [
+   225.5,
+   213.5,
+   207.5
+  ],
+  "dark_frac": 0.0
+ },
+ "large_rainbowfish": {
+  "w": 69,
+  "h": 59,
+  "area": 3128,
+  "mean_bgr": [
+   140.5,
+   175.7,
+   161.4
+  ],
+  "dark_frac": 0.02
+ },
+ "large_lovefish": {
+  "w": 71,
+  "h": 54,
+  "area": 2897,
+  "mean_bgr": [
+   187.4,
+   124.5,
+   110.7
+  ],
+  "dark_frac": 0.0
+ },
+ "large_goof_fish": {
+  "w": 66,
+  "h": 66,
+  "area": 3355,
+  "mean_bgr": [
+   147.5,
+   72.2,
+   207.6
+  ],
+  "dark_frac": 0.0
+ },
+ "large_venomous_looking_fish": {
+  "w": 71,
+  "h": 64,
+  "area": 3215,
+  "mean_bgr": [
+   82.1,
+   203.9,
+   228.0
+  ],
+  "dark_frac": 0.01
+ },
+ "large_clownfish": {
+  "w": 64,
+  "h": 59,
+  "area": 2514,
+  "mean_bgr": [
+   114.8,
+   174.5,
+   111.2
+  ],
+  "dark_frac": 0.0
+ },
+ "large_cloudfish": {
+  "w": 71,
+  "h": 64,
+  "area": 3637,
+  "mean_bgr": [
+   223.0,
+   211.9,
+   207.7
+  ],
+  "dark_frac": 0.05
+ },
+ "large_birdfish": {
+  "w": 64,
+  "h": 51,
+  "area": 2264,
+  "mean_bgr": [
+   182.2,
+   142.2,
+   91.1
+  ],
+  "dark_frac": 0.02
+ },
+ "large_balloonfish": {
+  "w": 69,
+  "h": 51,
+  "area": 2588,
+  "mean_bgr": [
+   116.9,
+   86.9,
+   218.6
+  ],
+  "dark_frac": 0.0
+ },
+ "large_sunfish": {
+  "w": 64,
+  "h": 64,
+  "area": 3103,
+  "mean_bgr": [
+   95.3,
+   201.0,
+   236.3
+  ],
+  "dark_frac": 0.02
+ },
+ "large_moonfish": {
+  "w": 71,
+  "h": 66,
+  "area": 3553,
+  "mean_bgr": [
+   208.3,
+   180.9,
+   161.9
+  ],
+  "dark_frac": 0.01
+ },
+ "huge_goldfish": {
+  "w": 82,
+  "h": 64,
+  "area": 3032,
+  "mean_bgr": [
+   53.4,
+   127.3,
+   233.1
+  ],
+  "dark_frac": 0.01
+ },
+ "huge_herring": {
+  "w": 79,
+  "h": 38,
+  "area": 1925,
+  "mean_bgr": [
+   158.8,
+   153.3,
+   153.3
+  ],
+  "dark_frac": 0.01
+ },
+ "huge_pufferfish": {
+  "w": 82,
+  "h": 76,
+  "area": 4250,
+  "mean_bgr": [
+   85.2,
+   187.8,
+   241.3
+  ],
+  "dark_frac": 0.01
+ },
+ "huge_piranha": {
+  "w": 82,
+  "h": 56,
+  "area": 2731,
+  "mean_bgr": [
+   206.1,
+   161.2,
+   121.2
+  ],
+  "dark_frac": 0.01
+ },
+ "huge_tuna": {
+  "w": 82,
+  "h": 56,
+  "area": 2705,
+  "mean_bgr": [
+   228.8,
+   159.3,
+   61.9
+  ],
+  "dark_frac": 0.01
+ },
+ "huge_burnt_fish": {
+  "w": 82,
+  "h": 56,
+  "area": 2620,
+  "mean_bgr": [
+   22.9,
+   22.9,
+   22.9
+  ],
+  "dark_frac": 0.97
+ },
+ "huge_lavafish": {
+  "w": 82,
+  "h": 54,
+  "area": 2961,
+  "mean_bgr": [
+   61.9,
+   103.6,
+   214.0
+  ],
+  "dark_frac": 0.0
+ },
+ "huge_inferno_angler": {
+  "w": 82,
+  "h": 66,
+  "area": 4155,
+  "mean_bgr": [
+   45.3,
+   81.2,
+   189.5
+  ],
+  "dark_frac": 0.0
+ },
+ "huge_obsidian_fish": {
+  "w": 82,
+  "h": 46,
+  "area": 2355,
+  "mean_bgr": [
+   197.7,
+   54.6,
+   131.2
+  ],
+  "dark_frac": 0.0
+ },
+ "huge_volcano_fish": {
+  "w": 79,
+  "h": 43,
+  "area": 2468,
+  "mean_bgr": [
+   34.4,
+   74.2,
+   124.1
+  ],
+  "dark_frac": 0.48
+ },
+ "huge_radioactive_fish": {
+  "w": 82,
+  "h": 51,
+  "area": 2690,
+  "mean_bgr": [
+   68.6,
+   183.0,
+   127.5
+  ],
+  "dark_frac": 0.0
+ },
+ "huge_distinguished_gentleman_fish": {
+  "w": 74,
+  "h": 59,
+  "area": 2497,
+  "mean_bgr": [
+   146.8,
+   86.6,
+   48.8
+  ],
+  "dark_frac": 0.24
+ },
+ "huge_fish_with_three_eyes": {
+  "w": 82,
+  "h": 66,
+  "area": 3182,
+  "mean_bgr": [
+   77.3,
+   195.2,
+   110.1
+  ],
+  "dark_frac": 0.03
+ },
+ "huge_two_headed_fish": {
+  "w": 82,
+  "h": 64,
+  "area": 3565,
+  "mean_bgr": [
+   167.8,
+   161.1,
+   157.4
+  ],
+  "dark_frac": 0.01
+ },
+ "huge_mahi_mahi": {
+  "w": 82,
+  "h": 56,
+  "area": 2674,
+  "mean_bgr": [
+   103.0,
+   182.1,
+   122.6
+  ],
+  "dark_frac": 0.01
+ },
+ "huge_icefish": {
+  "w": 82,
+  "h": 59,
+  "area": 2873,
+  "mean_bgr": [
+   223.7,
+   217.6,
+   94.5
+  ],
+  "dark_frac": 0.0
+ },
+ "huge_candy_cane_fish": {
+  "w": 82,
+  "h": 56,
+  "area": 3536,
+  "mean_bgr": [
+   153.0,
+   140.2,
+   195.6
+  ],
+  "dark_frac": 0.02
+ },
+ "huge_snowman_fish": {
+  "w": 82,
+  "h": 66,
+  "area": 3746,
+  "mean_bgr": [
+   176.0,
+   153.3,
+   139.9
+  ],
+  "dark_frac": 0.13
+ },
+ "huge_penguinfish": {
+  "w": 79,
+  "h": 54,
+  "area": 3500,
+  "mean_bgr": [
+   69.3,
+   80.4,
+   87.2
+  ],
+  "dark_frac": 0.7
+ },
+ "huge_polarbear_fish": {
+  "w": 82,
+  "h": 59,
+  "area": 4036,
+  "mean_bgr": [
+   227.4,
+   215.7,
+   209.7
+  ],
+  "dark_frac": 0.0
+ },
+ "huge_rainbowfish": {
+  "w": 76,
+  "h": 64,
+  "area": 3628,
+  "mean_bgr": [
+   139.5,
+   175.5,
+   163.3
+  ],
+  "dark_frac": 0.01
+ },
+ "huge_lovefish": {
+  "w": 82,
+  "h": 61,
+  "area": 3560,
+  "mean_bgr": [
+   190.0,
+   127.4,
+   111.7
+  ],
+  "dark_frac": 0.0
+ },
+ "huge_goof_fish": {
+  "w": 79,
+  "h": 74,
+  "area": 4523,
+  "mean_bgr": [
+   150.0,
+   76.2,
+   209.3
+  ],
+  "dark_frac": 0.0
+ },
+ "huge_venomous_looking_fish": {
+  "w": 82,
+  "h": 71,
+  "area": 4084,
+  "mean_bgr": [
+   84.8,
+   205.8,
+   229.1
+  ],
+  "dark_frac": 0.01
+ },
+ "huge_clownfish": {
+  "w": 79,
+  "h": 69,
+  "area": 3534,
+  "mean_bgr": [
+   114.6,
+   178.2,
+   113.8
+  ],
+  "dark_frac": 0.0
+ },
+ "huge_cloudfish": {
+  "w": 82,
+  "h": 71,
+  "area": 4653,
+  "mean_bgr": [
+   226.7,
+   216.2,
+   211.9
+  ],
+  "dark_frac": 0.04
+ },
+ "huge_birdfish": {
+  "w": 76,
+  "h": 59,
+  "area": 3120,
+  "mean_bgr": [
+   187.1,
+   144.9,
+   88.7
+  ],
+  "dark_frac": 0.02
+ },
+ "huge_balloonfish": {
+  "w": 82,
+  "h": 59,
+  "area": 3442,
+  "mean_bgr": [
+   116.4,
+   87.0,
+   220.2
+  ],
+  "dark_frac": 0.0
+ },
+ "huge_sunfish": {
+  "w": 76,
+  "h": 74,
+  "area": 4074,
+  "mean_bgr": [
+   95.2,
+   204.4,
+   238.6
+  ],
+  "dark_frac": 0.01
+ },
+ "huge_moonfish": {
+  "w": 82,
+  "h": 74,
+  "area": 4537,
+  "mean_bgr": [
+   210.2,
+   183.1,
+   164.0
+  ],
+  "dark_frac": 0.01
+ }
+}
