@@ -59,7 +59,8 @@ class CapturePlumbing(unittest.TestCase):
 
     def test_locate_game_x11_accepts_hidden_main_screen_workspace(self):
         logs = []
-        with mock.patch.object(gm_niri, 'find_game',
+        with mock.patch.object(gm_core, 'IS_WINDOWS', False), \
+             mock.patch.object(gm_niri, 'find_game',
                                return_value={'id': 5, 'output': 'DP-1', 'workspace': 2, 'visible': False}):
             out = gm_core.locate_game({'input': 'x11', 'x_display': ':5', 'game_output': 'eDP-1'}, logs.append)
         self.assertEqual(out, 'DP-1')

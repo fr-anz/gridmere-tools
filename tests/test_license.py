@@ -188,8 +188,8 @@ class PackagingAndFrozenSupport(unittest.TestCase):
 
     def test_runner_blocks_when_licensing_enabled_without_key(self):
         with tempfile.TemporaryDirectory() as tmp:
-            env = dict(**{'XDG_CONFIG_HOME': tmp, 'GMF_LICENSE_API_URL': 'http://127.0.0.1:1'},
-                       PATH=subprocess.os.environ.get('PATH', ''))
+            env = dict(subprocess.os.environ, XDG_CONFIG_HOME=tmp, APPDATA=tmp,
+                       GMF_LICENSE_API_URL='http://127.0.0.1:1')
             proc = subprocess.run(
                 [sys.executable, 'gridmere_fisher.py', '--runner'],
                 cwd=Path(__file__).resolve().parents[1],
@@ -198,7 +198,7 @@ class PackagingAndFrozenSupport(unittest.TestCase):
                 text=True,
                 timeout=10,
             )
-            self.assertEqual(proc.returncode, 2)
+            self.assertEqual(proc.returncode, 2, msg=proc.stderr)
             self.assertIn('License check failed', proc.stdout)
 
 
