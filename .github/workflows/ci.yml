@@ -20,7 +20,10 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng libgl1 libglib2.0-0
+          sudo apt-get install -y tesseract-ocr libgl1 libglib2.0-0
+          sudo mkdir -p /usr/share/tesseract-ocr/5/tessdata
+          sudo curl -fsSL https://raw.githubusercontent.com/tesseract-ocr/tessdata/main/eng.traineddata \
+            -o /usr/share/tesseract-ocr/5/tessdata/eng.traineddata
 
       - name: Install Python dependencies
         run: pip install -r requirements.txt

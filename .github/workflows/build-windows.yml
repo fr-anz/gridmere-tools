@@ -102,6 +102,11 @@ jobs:
             throw "Tesseract executable was not found after install."
           }
           $tessDir = Split-Path -Parent $tessExe
+          $tessDataDir = Join-Path $tessDir "tessdata"
+          New-Item -ItemType Directory -Force -Path $tessDataDir | Out-Null
+          Invoke-WebRequest -UseBasicParsing `
+            -Uri "https://raw.githubusercontent.com/tesseract-ocr/tessdata/main/eng.traineddata" `
+            -OutFile (Join-Path $tessDataDir "eng.traineddata")
           echo "dir=$tessDir" >> $env:GITHUB_OUTPUT
 
       - name: Run Windows unit tests
