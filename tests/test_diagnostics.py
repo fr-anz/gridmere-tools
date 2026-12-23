@@ -1,3 +1,4 @@
+from datetime import datetime
 import io
 import json
 from pathlib import Path
@@ -30,10 +31,29 @@ class CaptureTests(unittest.TestCase):
         paths = [save_failure_event(self.frame, 'failed_check', self.root, 2, 'retry')
                  for _ in range(3)]
         self.assertEqual(sorted(paths[-1].parent.glob('*.png')), paths[1:])
-        self.assertRegex(paths[-1].name, r'^\d{8}-\d{6}\.\d{6}(?:-\d{2})?-failed_check_retry\.png$')
+        self.assertRegex(paths[-1].name, r'^\d{8}-\d{6}\.\d{6}-failed_check_retry\.png$')
         np.testing.assert_array_equal(cv2.imread(str(paths[-1])), self.frame)
         self.assertEqual(len(list(self.root.glob('*/old.png'))), 3)
         self.assertIsNone(save_failure_event(self.frame, 'lost', paths[-1]))
+
+    @patch('gm_diagnostics._last_dt', None)
+    @patch('gm_diagnostics.datetime')
+    def test_lost_rotation_with_frozen_clock(self, clock):
+        clock.now.return_value = datetime(2026, 1, 2, 3, 4, 5, 123456)
+        recorder = MinigameRecorder()
+        game = Minigame(0, 100, 0, 5, None, None, False, .78)
+        recorder.record(self.frame, game, 0)
+        recorder.record(self.frame, game, .25)
+
+        old = save_failure_event(self.frame, 'lost', self.root)
+        first, second = recorder.dump_lost(self.root, keep=2)
+
+        self.assertEqual(old.name, '20260102-030405.123456-lost.png')
+        self.assertEqual(first.name, '20260102-030405.123457-lost_01.png')
+        self.assertLess(old.name, first.name)
+        self.assertLess(first.name, second.name)
+        self.assertFalse(old.exists())
+        self.assertEqual(sorted(old.parent.glob('*.png')), [first, second])
 
     def test_record_and_dump(self):
         recorder = MinigameRecorder(2)

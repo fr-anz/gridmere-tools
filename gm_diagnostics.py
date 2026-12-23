@@ -1,26 +1,28 @@
 """Best-effort failure captures independent of the live capture backend."""
 from collections import deque
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 import re
+from threading import Lock
 
 import cv2
 
 from gm_config import EVENTS_DIR
 
 
-_last_stamp = ''
-_stamp_seq = 0
+_last_dt = None
+_stamp_lock = Lock()
 
 
 def _stamp():
-    global _last_stamp, _stamp_seq
-    stamp = datetime.now().strftime('%Y%m%d-%H%M%S.%f')
-    if stamp == _last_stamp:
-        _stamp_seq += 1
-        return f'{stamp}-{_stamp_seq:02d}'
-    _last_stamp, _stamp_seq = stamp, 0
-    return stamp
+    global _last_dt
+    with _stamp_lock:
+        now = datetime.now()
+        # Rotation sorts filenames, so even repeated clock readings must advance.
+        if _last_dt is not None and now <= _last_dt:
+            now = _last_dt + timedelta(microseconds=1)
+        _last_dt = now
+    return now.strftime('%Y%m%d-%H%M%S.%f')
 
 
 def _save(frame, folder, stem, keep):
