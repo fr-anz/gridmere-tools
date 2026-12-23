@@ -453,7 +453,7 @@ def _extract_letter_glyphs(canvas, separate_colours=False):
             if merged:
                 break
 
-    c7_rect = np.ones((7, 7), np.uint8)
+    c5_merge = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
     solid_clean = np.zeros_like(fg)
     glyphs = []
     for area, bx, by, bw, bh, sub, was_merged in raw_solids:
@@ -464,7 +464,7 @@ def _extract_letter_glyphs(canvas, separate_colours=False):
                 col_med = np.median(roi_c[sub > 0], axis=0)
                 same_col = np.linalg.norm(roi_c - col_med, axis=2) <= 75.0
                 rsub = (sub | ((fg[by:by + bh, bx:bx + bw] > 0) & same_col)).astype(np.uint8)
-                rsub = cv2.morphologyEx(rsub, cv2.MORPH_CLOSE, c7_rect)
+                rsub = cv2.morphologyEx(rsub, cv2.MORPH_CLOSE, c5_merge)
             else:
                 rsub = sub
             glyphs.append((int(rsub.sum()), bx, by, bw, bh, rsub))
@@ -653,6 +653,12 @@ def read_code_canvas(pic, whitelist='ABCDEFGHIJKLMNOPQRSTUVWXYZ'):
     glyphs = _extract_letter_glyphs(pic)
     if not (2 <= len(glyphs) <= 8):
         return None
+    if whitelist.isalpha():
+        repaired = _restore_strokes(pic, glyphs)
+        if any(a is not b for a, b in zip(glyphs, repaired)):
+            answer = _read_glyphs(repaired, whitelist, gap=18)
+            if answer:
+                return answer
     answer = _read_glyphs(glyphs, whitelist)
     if answer:
         return answer
@@ -660,10 +666,6 @@ def read_code_canvas(pic, whitelist='ABCDEFGHIJKLMNOPQRSTUVWXYZ'):
         digits = _separate_digits(pic)
         if len(glyphs) < len(digits) <= 8:
             return _read_glyphs(digits, whitelist, native_height=True)
-    elif whitelist.isalpha():
-        repaired = _restore_strokes(pic, glyphs)
-        if any(a is not b for a, b in zip(glyphs, repaired)):
-            return _read_glyphs(repaired, whitelist, gap=18)
     return None
 
 
