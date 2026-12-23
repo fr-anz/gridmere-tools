@@ -358,9 +358,9 @@ def grid_check(frame):
     return None
 
 
-from gm_config import resource_dir
+from gridmere_fisher.config import assets_dir
 
-HEADER_FILE = resource_dir() / 'quick_check_header.png'
+HEADER_FILE = assets_dir() / 'quick_check_header.png'
 HEADER_SCALE = 0.35
 HEADER_SCALES = (1.0, 1.25, 1.5, 2.0, 0.92)
 

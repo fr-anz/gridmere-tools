@@ -9,7 +9,7 @@ import time
 import cv2
 import numpy as np
 
-from gm_config import find_tesseract, subprocess_kwargs
+from gridmere_fisher.config import find_tesseract, subprocess_kwargs
 
 # (x0, y0, x1, y1) of the digits right of each coin icon at 1920x1080.
 HUD = {'gold': (66, 172, 330, 222), 'blue': (66, 225, 330, 275)}

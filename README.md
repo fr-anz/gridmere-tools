@@ -6,9 +6,10 @@ Screen-reading fishing macro for Gridmere on **Windows** and **Linux (niri/Wayla
 python gridmere_fisher.py
 ```
 
-Run it with the Python that has OpenCV. On Windows it opens a dark Tkinter window
-and uses native Win32 capture and input (`gm_win32.py`). On Linux the window is
-GTK4/libadwaita under the system Python and starts the macro (`gm_runner.py`)
+You can also run `python -m gridmere_fisher` from the repository root.
+Use the Python that has OpenCV. On Windows it opens a dark Tkinter window
+and uses native Win32 capture and input (`gridmere_fisher/platform/win32.py`). On Linux the window is
+GTK4/libadwaita under the system Python and starts the macro (`gridmere_fisher/runner.py`)
 under the Python that has OpenCV.
 
 ## Windows setup
@@ -42,7 +43,7 @@ code:
 
 ```powershell
 pip install -r requirements.txt nuitka ordered-set zstandard
-python build_windows.py --version 1.0.0
+python scripts/build_windows.py --version 1.0.0
 ```
 
 The standalone executable is written to `dist\GridmereFisher.exe` along with its
@@ -97,10 +98,10 @@ If the minigame ends without a dialog, the fish got away and it recasts. With
 no bite after 60 s it also recasts.
 
 **Quick check** is recognised three ways: the "Quick check" title of the
-typed checks (`quick_check_header.png`), their answer box above a Submit button,
+typed checks (`assets/quick_check_header.png`), their answer box above a Submit button,
 and the bright blue frame of the picture checks ("TAP THE SMALLEST FISH" and
 the like). The macro releases every key and **answers the check itself**
-(`gm_solver.py`, `solve_checks` in `config.json`):
+(`gridmere_fisher/solver.py`, `solve_checks` in `config.json`):
 
 - **Typed checks** - the question on the panel ("Still there? What is 12 + 15?")
   is read with Tesseract and the answer is typed into the box digit by digit
@@ -118,7 +119,7 @@ the like). The macro releases every key and **answers the check itself**
   the flat body tones sampled around its own eye (the fish are recoloured too
   freely for any fixed palette, but a body is a few flat tones and they stop
   at water, sand and rock alike), and the smallest (or biggest) fish is
-  clicked. The game's own sprite chart (`sprites/` - all five species x
+  clicked. The game's own sprite chart (`assets/sprites/` - all five species x
   five sizes, plus its `palette.json`) backs this up: a candidate must keep
   some sprite's silhouette shape, so bubbles, rock slabs and panel
   decorations never reach the ranking; fragments of one fish (a head traced
@@ -210,28 +211,29 @@ Check screenshots.
 
 | File | Purpose |
 | --- | --- |
-| `gridmere_fisher.py` | Entry point: opens the window, `--toggle`, `--diagnose` |
-| `gm_ui.py` | GTK4/libadwaita window (Linux system Python) |
-| `gm_ui_tk.py` | Cross-platform Tkinter window (Windows default, `--tk` on Linux) |
-| `gm_win32.py` | Native Windows backend: DPI awareness, window focus, GDI capture and `SendInput` IO |
-| `build_windows.py` | Compiles `GridmereFisher.exe` via Nuitka |
-| `gm_runner.py` | Macro process the window drives over JSON lines |
-| `gm_core.py` | Capture, input and the fishing loop |
-| `gm_config.py` | Settings, file paths and all-time stats (no OpenCV) |
-| `gm_stats.py` | Session stats and reading the coin counters |
-| `gm_vision.py` | Detects bite, minigame, Fish Caught!, item and Quick check dialogs |
-| `gm_solver.py` | Answers Quick checks: reads the typed sums, finds the smallest fish |
-| `sprites/` | The game's fish chart: 25 sprites + masks + `palette.json` body colours |
-| `quick_check_header.png` | Template of the Quick check title (1080p) |
-| `gm_brain.py` | State machine deciding keys and clicks |
-| `gm_diagnostics.py` | Lossless failure/loss capture helpers and minigame frame ring buffer |
-| `gm_alerts.py` | Optional webhooks (Discord/ntfy/HTTP), sound alerts, watchdog, limits & breaks |
+| `gridmere_fisher.py` | Launcher for the package |
+| `gridmere_fisher/__main__.py` | Opens the window and handles `--tk`, `--toggle`, `--diagnose` and `--runner` |
+| `gridmere_fisher/ui/gtk.py` | GTK4/libadwaita window (Linux system Python) |
+| `gridmere_fisher/ui/tk.py` | Cross-platform Tkinter window (Windows default, `--tk` on Linux) |
+| `gridmere_fisher/platform/win32.py` | Native Windows backend: DPI awareness, window focus, GDI capture and `SendInput` IO |
+| `scripts/build_windows.py` | Compiles `GridmereFisher.exe` via Nuitka |
+| `gridmere_fisher/runner.py` | Macro process the window drives over JSON lines |
+| `gridmere_fisher/core.py` | Capture, input and the fishing loop |
+| `gridmere_fisher/config.py` | Settings, file paths and all-time stats (no OpenCV) |
+| `gridmere_fisher/stats.py` | Session stats and reading the coin counters |
+| `gridmere_fisher/vision.py` | Detects bite, minigame, Fish Caught!, item and Quick check dialogs |
+| `gridmere_fisher/solver.py` | Answers Quick checks: reads the typed sums, finds the smallest fish |
+| `assets/sprites/` | The game's fish chart: 25 sprites + masks + `palette.json` body colours |
+| `assets/quick_check_header.png` | Template of the Quick check title (1080p) |
+| `gridmere_fisher/brain.py` | State machine deciding keys and clicks |
+| `gridmere_fisher/diagnostics.py` | Lossless failure/loss capture helpers and minigame frame ring buffer |
+| `gridmere_fisher/alerts.py` | Optional webhooks (Discord/ntfy/HTTP), sound alerts, watchdog, limits & breaks |
 | `bench/check_events.py` | Replay CLI to test the Quick check solver against saved event screenshots |
-| `gm_niri.py` | Finds/focuses `gridmere.exe`, maps output pixels to pointer space |
-| `gm_x11.py` | Background input: XTEST keys/clicks plus X focus on the game window |
+| `gridmere_fisher/platform/niri.py` | Finds/focuses `gridmere.exe`, maps output pixels to pointer space |
+| `gridmere_fisher/platform/x11.py` | Background input: XTEST keys/clicks plus X focus on the game window |
 | `run_game.sh` | Starts Gridmere in its own fullscreen Xwayland (`:5`) on the laptop screen |
-| `pin_workspace.py` | Keeps the laptop screen on the `fishing` workspace while the game runs |
-| `gm_wayland.py`, `native/` | Screen capture, keyboard and pointer via wlr protocols (from MAW Fisher, plus absolute pointer motion) |
+| `scripts/pin_workspace.py` | Keeps the laptop screen on the `fishing` workspace while the game runs |
+| `gridmere_fisher/platform/wayland.py`, `native/` | Screen capture, keyboard and pointer via wlr protocols (from MAW Fisher, plus absolute pointer motion) |
 
 ## Tests
 
@@ -239,6 +241,6 @@ Check screenshots.
 python -m unittest discover -s tests -v
 ```
 
-Vision tests use real 1920×1080 frames in `tests/fixtures`; solver tests use
-recorded Quick checks; brain tests use
-synthetic detections and a fake clock.
+Vision tests use real 1920×1080 frames in `tests/fixtures/`. Solver tests use
+recorded Quick checks in `tests/fixtures/captcha/`. Brain tests use synthetic
+detections and a fake clock.

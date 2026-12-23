@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Gridmere Fisher window (GTK4 + libadwaita, system Python).
 
-The macro itself runs in gm_runner.py under the Python that has OpenCV
+The macro itself runs in gridmere_fisher/runner.py under the Python that has OpenCV
 (GMF_BOT_PYTHON); this window starts it and talks to it over JSON lines.
 """
 import json
@@ -19,7 +19,7 @@ gi.require_version('Adw', '1')
 gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
 
-from gm_config import (CONTROL_SOCKET, HERE, SETTINGS, Lifetime, format_range,  # noqa: E402
+from gridmere_fisher.config import (CONTROL_SOCKET, SETTINGS, Lifetime, format_range,  # noqa: E402
                        load_cfg, parse_range, resource_dir, runner_command, save_cfg)
 
 APP_ID = 'io.github.gridmere.Fisher'
@@ -65,7 +65,7 @@ def fmt_duration(seconds):
 
 # ---------------------------------------------------------------------------
 class MacroProcess:
-    """The gm_runner.py child process."""
+    """The gridmere_fisher/runner.py child process."""
 
     def __init__(self, on_message):
         self.on_message = on_message

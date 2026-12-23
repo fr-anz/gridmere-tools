@@ -28,5 +28,10 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
+      - name: Check Windows packaging commands
+        run: |
+          python scripts/build_windows.py --dry-run
+          python scripts/build_windows.py --bundler pyinstaller --dry-run
+
       - name: Run Python test suite
         run: python -m unittest discover -s tests -v

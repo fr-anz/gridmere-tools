@@ -10,10 +10,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from gm_brain import DEFAULT_CFG
+from gridmere_fisher.brain import DEFAULT_CFG
 
 IS_WINDOWS = sys.platform == 'win32'
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]
 
 
 def is_frozen():
@@ -22,11 +22,15 @@ def is_frozen():
 
 
 def resource_dir():
-    """Directory containing bundled data files (sprites/, quick_check_header.png)."""
+    """Root of the source tree or extracted application bundle."""
     meipass = getattr(sys, '_MEIPASS', None)
     if meipass:
         return Path(meipass)
     return HERE
+
+
+def assets_dir():
+    return resource_dir() / 'assets'
 
 
 def runner_command():
@@ -34,7 +38,7 @@ def runner_command():
     if is_frozen():
         return [sys.executable, '--runner']
     python = os.environ.get('GMF_BOT_PYTHON') or sys.executable
-    return [python, '-u', str(HERE / 'gm_runner.py')]
+    return [python, '-u', '-m', 'gridmere_fisher.runner']
 
 
 def app_dir(platform=None, env=None, home=None):
@@ -85,7 +89,7 @@ def find_tesseract(platform=None, env=None):
     if platform == 'win32':
         candidates = [
             resource_dir() / 'tesseract' / 'tesseract.exe',
-            Path(sys.executable).resolve().parent / 'tesseract' / 'tesseract.exe',
+            Path(sys.executable).resolve().parents[1] / 'tesseract' / 'tesseract.exe',
             HERE / 'tesseract' / 'tesseract.exe',
             Path(env.get('ProgramFiles', r'C:\Program Files')) / 'Tesseract-OCR' / 'tesseract.exe',
             Path(env.get('ProgramFiles(x86)', r'C:\Program Files (x86)')) / 'Tesseract-OCR' / 'tesseract.exe',

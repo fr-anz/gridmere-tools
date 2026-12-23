@@ -6,7 +6,7 @@ Uses Nuitka by default so Python source is compiled to native C / machine code
 
 Example on Windows:
     pip install -r requirements.txt nuitka ordered-set zstandard
-    python build_windows.py --version 1.0.0
+    python scripts/build_windows.py --version 1.0.0
 """
 import argparse
 import hashlib
@@ -15,13 +15,19 @@ import re
 import subprocess
 import sys
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]
 
 INCLUDED_MODULES = (
-    'gm_ui_tk', 'gm_runner', 'gm_win32', 'gm_core', 'gm_vision', 'gm_solver',
-    'gm_brain', 'gm_stats', 'gm_config', 'gm_niri', 'gm_diagnostics', 'gm_alerts',
+    'gridmere_fisher.__main__', 'gridmere_fisher.ui.tk', 'gridmere_fisher.runner',
+    'gridmere_fisher.platform.win32', 'gridmere_fisher.core', 'gridmere_fisher.vision',
+    'gridmere_fisher.solver', 'gridmere_fisher.brain', 'gridmere_fisher.stats',
+    'gridmere_fisher.config', 'gridmere_fisher.diagnostics', 'gridmere_fisher.alerts',
 )
-EXCLUDED_MODULES = ('gm_ui', 'gm_wayland', 'gm_x11', 'gi', 'tests', 'bench')
+EXCLUDED_MODULES = (
+    'gridmere_fisher.ui.gtk', 'gridmere_fisher.platform.niri',
+    'gridmere_fisher.platform.wayland', 'gridmere_fisher.platform.x11',
+    'native', 'gi', 'tests', 'bench',
+)
 
 
 def file_sha256(path):
@@ -43,13 +49,12 @@ def build_command(bundler, output_dir, tesseract_dir=None):
             '--enable-plugin=tk-inter',
             f'--output-dir={out}',
             '--output-filename=GridmereFisher.exe',
-            '--include-data-dir=sprites=sprites',
-            '--include-data-files=quick_check_header.png=quick_check_header.png',
+            '--include-data-dir=assets/sprites=assets/sprites',
+            '--include-data-files=assets/quick_check_header.png=assets/quick_check_header.png',
         ]
         if tesseract_dir:
             cmd.append(f'--include-data-dir={Path(tesseract_dir).resolve()}=tesseract')
-        for mod in INCLUDED_MODULES:
-            cmd.append(f'--include-module={mod}')
+        cmd.append('--include-package=gridmere_fisher')
         for mod in EXCLUDED_MODULES:
             cmd.append(f'--nofollow-import-to={mod}')
         cmd.append('gridmere_fisher.py')
@@ -64,8 +69,8 @@ def build_command(bundler, output_dir, tesseract_dir=None):
             '--clean',
             '--name', 'GridmereFisher',
             '--distpath', str(out),
-            '--add-data', f'sprites{sep}sprites',
-            '--add-data', f'quick_check_header.png{sep}.',
+            '--add-data', f'assets/sprites{sep}assets/sprites',
+            '--add-data', f'assets/quick_check_header.png{sep}assets',
         ]
         if tesseract_dir:
             cmd += ['--add-data', f'{Path(tesseract_dir).resolve()}{sep}tesseract']
@@ -111,7 +116,7 @@ def main(argv=None):
     print(f'Building GridmereFisher.exe v{version} with {args.bundler}...')
     subprocess.run(cmd, cwd=HERE, check=True)
 
-    exe_path = Path(args.output_dir) / 'GridmereFisher.exe'
+    exe_path = HERE / args.output_dir / 'GridmereFisher.exe'
     print(f'Done! Output: {exe_path}')
     if exe_path.is_file():
         digest = file_sha256(exe_path)

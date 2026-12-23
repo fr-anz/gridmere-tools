@@ -5,7 +5,7 @@ import time
 
 import numpy as np
 
-from native.build import build
+from native.build import build as build_bridge
 
 
 class FrameInfo(ctypes.Structure):
@@ -19,7 +19,7 @@ _build_lock = threading.Lock()
 
 def load_bridge():
     with _build_lock:
-        lib = ctypes.CDLL(str(build()))
+        lib = ctypes.CDLL(str(build_bridge()))
     lib.maw_open.argtypes, lib.maw_open.restype = [ctypes.c_int], ctypes.c_void_p
     lib.maw_close.argtypes, lib.maw_close.restype = [ctypes.c_void_p], None
     lib.maw_error.argtypes, lib.maw_error.restype = [ctypes.c_void_p], ctypes.c_char_p

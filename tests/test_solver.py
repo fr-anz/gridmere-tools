@@ -8,8 +8,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import gm_solver as s  # noqa: E402
-import gm_vision as v  # noqa: E402
+from gridmere_fisher import solver as s  # noqa: E402
+from gridmere_fisher import vision as v  # noqa: E402
 
 FIX = ROOT / 'tests' / 'fixtures'
 
@@ -284,7 +284,7 @@ class GridCheckSolver(unittest.TestCase):
         canvas[mask > 0] = colour
 
     def test_solves_recorded_grid_check(self):
-        image = cv2.imread(str(ROOT / 'Captcha' / 'new.png'))
+        image = cv2.imread(str(FIX / 'captcha' / 'new.png'))
         self.assertIsNotNone(image)
         for factor in (1.0, 1.25):
             with self.subTest(scale=factor):
@@ -379,7 +379,7 @@ class GridCheckSolver(unittest.TestCase):
 
 
 class Captcha(unittest.TestCase):
-    """The recorded checks in Captcha/: every one must be answered, and the
+    """The recorded checks in tests/fixtures/captcha/: every one must be answered, and the
     click must land squarely on the real smallest jumping fish (panel-relative
     boxes verified against the screenshots)."""
 
@@ -401,7 +401,7 @@ class Captcha(unittest.TestCase):
     def test_clicks_the_smallest_fish(self):
         for name, boxes in self.SMALLEST.items():
             with self.subTest(name):
-                image = cv2.imread(str(ROOT / 'Captcha' / name))
+                image = cv2.imread(str(FIX / 'captcha' / name))
                 self.assertIsNotNone(image, name)
                 state, data = v.analyse(image)
                 plan = s.solve(image, state, data)
@@ -456,7 +456,7 @@ class Captcha(unittest.TestCase):
         # chart scale: no traced region may outgrow the biggest sprite's
         # box - the sand slabs and rock formations the old aspect-only
         # shape check let through were wider than any fish in the chart.
-        for path in sorted((ROOT / 'Captcha').glob('[0-9]*.jpg')):
+        for path in sorted((FIX / 'captcha').glob('[0-9]*.jpg')):
             if path.name == '4.jpg':
                 continue  # wider crop: the panel frame itself is not found
             with self.subTest(name=path.name):
@@ -469,7 +469,7 @@ class Captcha(unittest.TestCase):
                     self.assertLessEqual(h, maxh, (x, y, w, h))
 
     def test_every_captcha_is_answered(self):
-        for path in sorted((ROOT / 'Captcha').glob('[0-9]*.jpg')):
+        for path in sorted((FIX / 'captcha').glob('[0-9]*.jpg')):
             if path.name == '4.jpg':
                 continue  # wider crop: the panel frame itself is not found
             with self.subTest(name=path.name):
@@ -525,8 +525,8 @@ class Synthetic(unittest.TestCase):
         cv2.ellipse(img, (int(w * 0.8), int(h * 0.45)),
                     (int(90 * scale), int(70 * scale)), 0, 0, 360, (165, 125, 40), -1)
         species = species or str(rng.choice(s._SPECIES))
-        sprite = cv2.imread(str(ROOT / 'sprites' / f'huge_{species}.png'))
-        mask = cv2.imread(str(ROOT / 'sprites' / f'huge_{species}_mask.png'), 0)
+        sprite = cv2.imread(str(ROOT / 'assets' / 'sprites' / f'huge_{species}.png'))
+        mask = cv2.imread(str(ROOT / 'assets' / 'sprites' / f'huge_{species}_mask.png'), 0)
         ys, xs = np.nonzero(mask > 127)
         sprite = sprite[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
         mask = mask[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
@@ -596,8 +596,8 @@ class Synthetic(unittest.TestCase):
         self.assertEqual(len(s._SPECIES), 30)
         for species in s._SPECIES:
             for tier in s._TIERS:
-                img = cv2.imread(str(ROOT / 'sprites' / f'{tier}_{species}.png'))
-                mk = cv2.imread(str(ROOT / 'sprites' / f'{tier}_{species}_mask.png'), 0)
+                img = cv2.imread(str(ROOT / 'assets' / 'sprites' / f'{tier}_{species}.png'))
+                mk = cv2.imread(str(ROOT / 'assets' / 'sprites' / f'{tier}_{species}_mask.png'), 0)
                 self.assertIsNotNone(img, f'missing {tier}_{species}.png')
                 self.assertIsNotNone(mk, f'missing {tier}_{species}_mask.png')
                 self.assertGreater(int((mk > 127).sum()), 0, f'empty mask {tier}_{species}')

@@ -11,7 +11,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-SPRITES_DIR = Path(__file__).resolve().parents[1] / 'sprites'
+SPRITES_DIR = Path(__file__).resolve().parents[1] / 'assets' / 'sprites'
 SPECIES = (
     'goldfish', 'herring', 'pufferfish', 'piranha', 'tuna',
     'burnt_fish', 'lavafish', 'inferno_angler', 'obsidian_fish', 'volcano_fish',

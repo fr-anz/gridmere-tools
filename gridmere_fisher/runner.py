@@ -19,8 +19,8 @@ import sys
 import threading
 import time
 
-import gm_core
-from gm_config import APP_DIR, CAPTURE_FILE, IS_WINDOWS, LOG_FILE
+from gridmere_fisher import core
+from gridmere_fisher.config import APP_DIR, CAPTURE_FILE, IS_WINDOWS, LOG_FILE
 
 _out_lock = threading.Lock()
 
@@ -57,7 +57,7 @@ class Runner:
         if not cfg.get('cast_point'):
             log('Pick a cast spot first.')
             return
-        self.bot = gm_core.Bot(cfg, log, lambda text: None, report)
+        self.bot = core.Bot(cfg, log, lambda text: None, report)
         emit('running', value=True)
         self.bot.start()
         log('Started.')
@@ -82,9 +82,9 @@ class Runner:
     def capture(self, purpose, cfg):
         def work():
             try:
-                output, frame = gm_core.capture_game(cfg, log)
-                gm_core.save_image(CAPTURE_FILE, frame)
-                text = gm_core.describe(frame, output, save_to=APP_DIR / 'diagnose.png') \
+                output, frame = core.capture_game(cfg, log)
+                core.save_image(CAPTURE_FILE, frame)
+                text = core.describe(frame, output, save_to=APP_DIR / 'diagnose.png') \
                     if purpose == 'diagnose' else ''
                 emit('capture', purpose=purpose, path=str(CAPTURE_FILE), output=output, text=text,
                      width=frame.shape[1], height=frame.shape[0])
@@ -99,7 +99,7 @@ class Runner:
 
         def work():
             try:
-                gm_core.test_cast(cfg, log)
+                core.test_cast(cfg, log)
             except Exception as exc:
                 log(f'Test cast failed: {exc}')
         threading.Thread(target=work, daemon=True).start()
@@ -111,13 +111,13 @@ def main():
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     if IS_WINDOWS:
-        import gm_win32
-        gm_win32.enable_dpi_awareness()
+        from gridmere_fisher.platform import win32
+        win32.enable_dpi_awareness()
     else:
-        import gm_x11
-        gm_x11.init_threads()
+        from gridmere_fisher.platform import x11
+        x11.init_threads()
     APP_DIR.mkdir(parents=True, exist_ok=True)
-    gm_core.group_events()
+    core.group_events()
     runner = Runner()
     emit('running', value=False)
     for line in sys.stdin:

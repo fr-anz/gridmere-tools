@@ -7,7 +7,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 
-from gm_alerts import (SafetyWatchdog, format_webhook_request, notify_webhook_async,
+from gridmere_fisher.alerts import (SafetyWatchdog, format_webhook_request, notify_webhook_async,
                        send_webhook)
 
 

@@ -1,6 +1,6 @@
 """Macro core: screen capture, game input and the fishing loop (needs OpenCV).
 
-Used by gm_runner.py, the background process the GTK window talks to.
+Used by gridmere_fisher/runner.py, the background process the GTK window talks to.
 """
 import random
 import subprocess
@@ -13,13 +13,12 @@ from uuid import uuid4
 import cv2
 import numpy as np
 
-import gm_alerts
-import gm_diagnostics
-import gm_niri
-import gm_stats
-import gm_vision
-from gm_brain import Brain
-from gm_config import EVENTS_DIR, IS_WINDOWS
+from gridmere_fisher import alerts
+from gridmere_fisher import diagnostics
+from gridmere_fisher import stats as game_stats
+from gridmere_fisher import vision
+from gridmere_fisher.brain import Brain
+from gridmere_fisher.config import EVENTS_DIR, IS_WINDOWS
 
 EVENT_STATES = ('caught', 'item', 'quick_check')
 QUICK_CHECK_CAPTURE_DELAY = 1.5
@@ -38,8 +37,8 @@ def save_image(path, frame, params=None):
 
 def notify(message, urgent=False):
     if IS_WINDOWS:
-        import gm_win32
-        gm_win32.notify(message, urgent=urgent)
+        from gridmere_fisher.platform import win32
+        win32.notify(message, urgent=urgent)
         return
     try:
         subprocess.Popen(['notify-send', '-a', 'Gridmere Fisher', '-u', 'critical' if urgent else 'normal',
@@ -52,8 +51,8 @@ def notify(message, urgent=False):
 def keep_awake():
     """Hold an idle/sleep inhibitor for as long as the returned process lives."""
     if IS_WINDOWS:
-        import gm_win32
-        return gm_win32.Win32KeepAwake()
+        from gridmere_fisher.platform import win32
+        return win32.Win32KeepAwake()
     try:
         return subprocess.Popen(['systemd-inhibit', '--what=idle:sleep', '--who=Gridmere Fisher',
                                  '--why=Fishing', 'sleep', 'infinity'],
@@ -105,7 +104,7 @@ def save_event(frame, state, keep=40, keep_checks=60):
 
 
 def open_capture():
-    from gm_wayland import WaylandCapture
+    from gridmere_fisher.platform.wayland import WaylandCapture
     return WaylandCapture()
 
 
@@ -135,21 +134,21 @@ class GameIO:
         self.cfg, self.output, self.log = cfg, output, log
         self.mode = 'windows' if IS_WINDOWS else cfg.get('input', 'wayland')
         if self.mode == 'windows':
-            import gm_win32
+            from gridmere_fisher.platform import win32
             if hwnd is None:
-                game = gm_win32.find_game(log)
+                game = win32.find_game(log)
                 if game is None:
                     raise RuntimeError('Gridmere window not found. Start the game first.')
                 hwnd = game['hwnd']
             self.hwnd = hwnd
-            self.io = gm_win32.Win32IO(log, hwnd)
+            self.io = win32.Win32IO(log, hwnd)
         elif self.mode == 'x11':
-            from gm_x11 import X11IO, game_geometry
+            from gridmere_fisher.platform.x11 import X11IO, game_geometry
             display = cfg.get('x_display', ':5')
             window_id, *self.window = game_geometry(display)
             self.io = X11IO(log, window_id, display)
         else:
-            from gm_wayland import WaylandIO
+            from gridmere_fisher.platform.wayland import WaylandIO
             self.io = WaylandIO(log)
 
     def _hold(self):
@@ -172,7 +171,8 @@ class GameIO:
             wx, wy, _, _ = self.window
             self.io.move_to(wx + x, wy + y)  # the game fills its monitor, so capture px = window px
         else:
-            self.io.move_to(*gm_niri.pointer_target(self.output, x, y))
+            from gridmere_fisher.platform import niri
+            self.io.move_to(*niri.pointer_target(self.output, x, y))
         time.sleep(random.uniform(0.08, 0.22))  # hover briefly before pressing, like a hand would
         self.io.click(self._hold())
         self._park()
@@ -188,7 +188,8 @@ class GameIO:
             wx, wy, _, _ = self.window
             self.io.move_to(wx + x, wy + y)
         else:
-            self.io.move_to(*gm_niri.pointer_target(self.output, x, y))
+            from gridmere_fisher.platform import niri
+            self.io.move_to(*niri.pointer_target(self.output, x, y))
 
     def notify(self, message):
         notify(message, urgent=True)
@@ -196,13 +197,14 @@ class GameIO:
     def present(self):
         """Bring the game to the main monitor for a Quick check; capture follows it."""
         if self.mode == 'windows':
-            import gm_win32
-            self.saved = gm_win32.bring_game_to(self.log)
+            from gridmere_fisher.platform import win32
+            self.saved = win32.bring_game_to(self.log)
             if self.saved:
                 self.log('Game focused - answer the Quick check there.')
             return
         main = self.cfg.get('main_output', 'DP-1')
-        self.saved = gm_niri.bring_game_to(main, self.log)
+        from gridmere_fisher.platform import niri
+        self.saved = niri.bring_game_to(main, self.log)
         if self.saved:
             self.home_output, self.output = self.output, main
             verb = 'moved to' if self.saved.get('moved', True) else 'focused on'
@@ -213,11 +215,12 @@ class GameIO:
         if not saved:
             return
         if self.mode == 'windows':
-            import gm_win32
-            gm_win32.send_game_back(saved, self.log)
+            from gridmere_fisher.platform import win32
+            win32.send_game_back(saved, self.log)
             time.sleep(0.2)
             return
-        gm_niri.send_game_back(saved, self.log)
+        from gridmere_fisher.platform import niri
+        niri.send_game_back(saved, self.log)
         self.output = self.home_output
         time.sleep(0.4)  # let niri settle before the capture switches back
 
@@ -228,19 +231,20 @@ class GameIO:
 def locate_game(cfg, log):
     """Find the game's output; focus it only when input needs focus."""
     if IS_WINDOWS:
-        import gm_win32
-        game = gm_win32.focus_game(log)
+        from gridmere_fisher.platform import win32
+        game = win32.focus_game(log)
         if not game:
             raise RuntimeError('Could not find the Gridmere window. Start the game first.')
         return game['output']
-    gm_niri.NESTED_DISPLAY = cfg.get('x_display', ':5')
+    from gridmere_fisher.platform import niri
+    niri.NESTED_DISPLAY = cfg.get('x_display', ':5')
     if cfg.get('input', 'wayland') == 'wayland':
-        game = gm_niri.focus_game(log)
+        game = niri.focus_game(log)
         output = (game or {}).get('output') or cfg.get('game_output')
         if not output:
             raise RuntimeError('Could not determine which monitor shows Gridmere.')
         return output
-    game = gm_niri.find_game()
+    game = niri.find_game()
     return (game or {}).get('output') or cfg.get('game_output') or cfg.get('x_display', ':5')
 
 
@@ -269,8 +273,8 @@ class Bot(threading.Thread):
             x11_mode = (not win_mode) and self.cfg.get('input', 'wayland') == 'x11'
             hwnd = None
             if win_mode:
-                import gm_win32
-                game = gm_win32.focus_game(self.log)
+                from gridmere_fisher.platform import win32
+                game = win32.focus_game(self.log)
                 if not game:
                     raise RuntimeError('Could not find the Gridmere window. Start the game first.')
                 output, hwnd = game['output'], game['hwnd']
@@ -284,18 +288,18 @@ class Bot(threading.Thread):
             io = GameIO(self.cfg, output, self.log, hwnd=hwnd)
             monitor = None
             if win_mode:
-                import gm_win32
-                capture = gm_win32.Win32Capture(hwnd)
+                from gridmere_fisher.platform import win32
+                capture = win32.Win32Capture(hwnd)
             elif x11_mode:
-                from gm_x11 import X11Capture
+                from gridmere_fisher.platform.x11 import X11Capture
                 capture = X11Capture(self.cfg.get('x_display', ':5'), io.window)
             else:
                 capture = open_capture()
                 monitor = game_monitor(capture, output)
             brain = Brain(self.cfg, io)
-            session = gm_stats.Session()
-            recorder = gm_diagnostics.MinigameRecorder()
-            watchdog = gm_alerts.SafetyWatchdog(self.cfg)
+            session = game_stats.Session()
+            recorder = diagnostics.MinigameRecorder()
+            watchdog = alerts.SafetyWatchdog(self.cfg)
             frames, last_report = 0, session.started
             last_output_check = session.started
             last_modal_check = session.started
@@ -308,11 +312,11 @@ class Bot(threading.Thread):
             def alert(title, message, level='warning', desktop=True):
                 if desktop:
                     notify(message, urgent=(level != 'info'))
-                gm_alerts.notify_webhook_async(
+                alerts.notify_webhook_async(
                     self.cfg.get('webhook_url', ''), title, message, level=level, log=self.log
                 )
                 if self.cfg.get('alert_sound'):
-                    gm_alerts.play_alert_sound()
+                    alerts.play_alert_sound()
 
             while not self.halt.is_set():
                 if self.pause_requested.is_set():
@@ -342,14 +346,15 @@ class Bot(threading.Thread):
                 else:
                     if not getattr(io, 'saved', None) and time.monotonic() - last_output_check >= 1.0:
                         last_output_check = time.monotonic()
-                        moved = gm_niri.find_game()
+                        from gridmere_fisher.platform import niri
+                        moved = niri.find_game()
                         if moved and moved.get('output') and moved['output'] != io.output:
                             io.output = moved['output']
                             self.log(f'Game moved to {io.output} - following it.')
                     if io.output != monitor['name']:  # the game moved monitor (manually or for a Quick check)
                         monitor = game_monitor(capture, io.output)
                     frame = grab(capture, monitor)
-                state, data = gm_vision.analyse(frame)
+                state, data = vision.analyse(frame)
                 now = time.monotonic()
                 if self.halt.is_set() or self.pause_requested.is_set():
                     continue
@@ -392,9 +397,9 @@ class Bot(threading.Thread):
                     elif state in ('caught', 'item') and recorder.frames:
                         recorder.reset()
                     if prev_mode == 'bite' and prev_done and brain.mode == 'cast' and state != 'minigame':
-                        gm_diagnostics.save_failure_event(frame, 'missed_bite')
+                        diagnostics.save_failure_event(frame, 'missed_bite')
                     if brain.checks_failed > prev_checks_failed:
-                        gm_diagnostics.save_failure_event(frame, 'failed_check')
+                        diagnostics.save_failure_event(frame, 'failed_check')
                         alert('Gridmere Quick check', 'Quick check needs manual answer.',
                               level='urgent', desktop=False)
                     # Use the same position check as collection. This is still
@@ -409,12 +414,12 @@ class Bot(threading.Thread):
                     if state == 'idle' and brain.mode in ('cast', 'wait'):
                         if now - last_modal_check >= 1.0:
                             last_modal_check = now
-                            if gm_vision.blocking_modal(frame) is not None:
+                            if vision.blocking_modal(frame) is not None:
                                 if modal_since is None:
                                     modal_since = now
                                 elif now - modal_since >= 3.0 and not modal_alerted:
                                     modal_alerted = True
-                                    gm_diagnostics.save_failure_event(frame, 'blocking_modal')
+                                    diagnostics.save_failure_event(frame, 'blocking_modal')
                                     self.log('Unexpected dialog on screen - pausing session.')
                                     alert('Gridmere Fisher paused',
                                           'Unexpected dialog detected on screen.', level='warning')
@@ -453,12 +458,12 @@ class Bot(threading.Thread):
         except Exception as exc:  # report every failure in the window and the log
             self.log(f'Stopped: {exc}')
             notify(f'Stopped: {exc}', urgent=True)
-            gm_alerts.notify_webhook_async(
+            alerts.notify_webhook_async(
                 self.cfg.get('webhook_url', ''), 'Gridmere Fisher stopped', str(exc),
                 level='error', log=self.log,
             )
             if self.cfg.get('alert_sound'):
-                gm_alerts.play_alert_sound()
+                alerts.play_alert_sound()
         finally:
             if session is not None:
                 self.report('stats', session.snapshot(brain))
@@ -476,7 +481,7 @@ class Bot(threading.Thread):
 
 
 def describe(frame, output, save_to=None):
-    state, data = gm_vision.analyse(frame)
+    state, data = vision.analyse(frame)
     text = f'{output}: {frame.shape[1]}x{frame.shape[0]} -> {state}'
     if state == 'minigame':
         text += (f' | track {data.left}-{data.right}, box {data.box}, fish {data.fish}'
@@ -498,22 +503,23 @@ def describe(frame, output, save_to=None):
 def capture_game(cfg, log):
     """Grab the game frame: via Win32 on Windows, X11 in background mode, or Wayland."""
     if IS_WINDOWS:
-        import gm_win32
-        game = gm_win32.focus_game(log)
+        from gridmere_fisher.platform import win32
+        game = win32.focus_game(log)
         if not game:
             raise RuntimeError('Could not find the Gridmere window. Start the game first.')
         time.sleep(0.35)  # let Windows finish bringing Gridmere to the foreground
-        with gm_win32.Win32Capture(game['hwnd']) as capture:
+        with win32.Win32Capture(game['hwnd']) as capture:
             return game['output'], capture.grab()
-    gm_niri.NESTED_DISPLAY = cfg.get('x_display', ':5')
+    from gridmere_fisher.platform import niri
+    niri.NESTED_DISPLAY = cfg.get('x_display', ':5')
     if cfg.get('input', 'wayland') == 'x11':
-        from gm_x11 import X11Capture
+        from gridmere_fisher.platform.x11 import X11Capture
         display = cfg.get('x_display', ':5')
-        game = gm_niri.find_game()
+        game = niri.find_game()
         output = (game or {}).get('output') or cfg.get('game_output') or display
         with X11Capture(display) as capture:
             return output, capture.grab()
-    game = gm_niri.focus_game(log)
+    game = niri.focus_game(log)
     output = (game or {}).get('output') or cfg.get('game_output')
     if not output:
         raise RuntimeError('Could not find the Gridmere window in niri.')
@@ -528,8 +534,8 @@ def capture_game(cfg, log):
 def test_cast(cfg, log):
     hwnd = None
     if IS_WINDOWS:
-        import gm_win32
-        game = gm_win32.focus_game(log)
+        from gridmere_fisher.platform import win32
+        game = win32.focus_game(log)
         if not game:
             raise RuntimeError('Could not find the Gridmere window. Start the game first.')
         output, hwnd = game['output'], game['hwnd']

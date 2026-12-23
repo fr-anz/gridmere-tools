@@ -11,9 +11,9 @@ import numpy as np
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import gm_config
-import gm_solver
-import gm_vision
+from gridmere_fisher import config
+from gridmere_fisher import solver
+from gridmere_fisher import vision
 
 
 def evaluate_paths(paths):
@@ -28,8 +28,8 @@ def evaluate_paths(paths):
                 frame = cv2.imdecode(np.frombuffer(path.read_bytes(), np.uint8), cv2.IMREAD_COLOR)
             except (OSError, cv2.error):
                 frame = None
-            state, data = gm_vision.analyse(frame) if frame is not None else ('unreadable', None)
-            plan = gm_solver.solve(frame, state, data) if state == 'quick_check' else None
+            state, data = vision.analyse(frame) if frame is not None else ('unreadable', None)
+            plan = solver.solve(frame, state, data) if state == 'quick_check' else None
             result = None
             if plan:
                 result = {k: plan[k] for k in ('kind', 'text', 'point', 'part', 'fish') if k in plan}
@@ -46,7 +46,7 @@ def main(argv=None):
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--strict', action='store_true')
     args = parser.parse_args(argv)
-    rows = evaluate_paths(args.paths or [gm_config.EVENTS_DIR / name
+    rows = evaluate_paths(args.paths or [config.EVENTS_DIR / name
                                          for name in ('quick_check', 'failed_check')])
     failures = [r for r in rows if r['state'] == 'quick_check' and not r['result']]
     solved = sum(r['result'] is not None for r in rows)

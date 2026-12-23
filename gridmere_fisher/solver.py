@@ -8,7 +8,7 @@ Two kinds appear over the fishing spot:
   box digit by digit, then Submit is clicked.
 * Picture checks - "TAP THE SMALLEST FISH" and friends: a bright blue framed
   panel with jumping fish sprites of one species at several sizes above the
-  waterline. The solver matches the chart sprites in `sprites/` (both flips and
+  waterline. The solver matches the chart sprites in `assets/sprites/` (both flips and
   jump tilt angles) via masked grayscale correlation and colour RMSE, ranks the
   matched fish by size, and clicks the interior centre of the smallest (or
   biggest, per the title) fish.
@@ -28,9 +28,9 @@ import subprocess
 import cv2
 import numpy as np
 
-import gm_stats
-import gm_vision
-from gm_config import find_tesseract, resource_dir, subprocess_kwargs
+from gridmere_fisher import stats as game_stats
+from gridmere_fisher import vision
+from gridmere_fisher.config import find_tesseract, assets_dir, subprocess_kwargs
 
 # --- typed checks -------------------------------------------------------------
 
@@ -78,7 +78,7 @@ def _question_window(frame, box):
     retry line that starts far left of the box.
     """
     fh, fw = frame.shape[:2]
-    navy = gm_vision.mask(frame, gm_vision.DIALOG_BG, 40).astype(np.uint8)
+    navy = vision.mask(frame, vision.DIALOG_BG, 40).astype(np.uint8)
     n, labels, stats, _ = cv2.connectedComponentsWithStats(navy, connectivity=8)
     bx, by = box.x + box.w // 2, box.y + box.h // 2
     panel = None
@@ -300,7 +300,7 @@ def _letter_canvas(frame, box):
     k = max(7, int(round(box.w * 0.05)) | 1)
     light = cv2.morphologyEx(light, cv2.MORPH_CLOSE, np.ones((k, k), np.uint8)) > 0
     cands = []
-    for cx, cy, cw, ch in gm_vision.blobs(light, int(box.w * 0.9), int(box.h * 2.5), 0.75):
+    for cx, cy, cw, ch in vision.blobs(light, int(box.w * 0.9), int(box.h * 2.5), 0.75):
         ax, ay = x_lo + cx, y_lo + cy
         gap = box.y - (ay + ch)
         if 1.3 <= cw / max(ch, 1) <= 3.2 and 0 <= gap <= box.h * 2.5 and abs(ax - box.x) <= box.w * 0.4:
@@ -921,7 +921,7 @@ def read_digit_count_canvas(pic):
 def solve_typed(frame, data):
     """Plan: click the box, type the answer, click Submit."""
     box, submit = data
-    if not gm_stats.ocr_available():
+    if not game_stats.ocr_available():
         return None
     canvas = _letter_canvas(frame, box)
     if canvas is not None:
@@ -1098,7 +1098,7 @@ def wanted_fish(title):
     return None
 
 
-_SPRITES_DIR = str(resource_dir() / 'sprites')
+_SPRITES_DIR = str(assets_dir() / 'sprites')
 _SPECIES = (
     'goldfish', 'herring', 'pufferfish', 'piranha', 'tuna',
     'burnt_fish', 'lavafish', 'inferno_angler', 'obsidian_fish', 'volcano_fish',
@@ -1622,7 +1622,7 @@ def _grid_cell_candidates(pic, ref_box):
 
 def _grid_prompt_kind(frame, canvas):
     """Classify a 2x3 grid prompt as 'grid_shape', 'odd_one_out', or None."""
-    if not gm_stats.ocr_available():
+    if not game_stats.ocr_available():
         return 'grid_shape'
     y_text, f_text = _canvas_prompt(frame, canvas)
     if not y_text and not f_text:
@@ -1787,9 +1787,9 @@ def solve(frame, state, data):
     """Plan for the Quick check on screen, or None if it should be left to a human."""
     if state != 'quick_check' or data is None:
         return None
-    if isinstance(data, gm_vision.GridCheck):
+    if isinstance(data, vision.GridCheck):
         return solve_grid(frame, data)
-    if isinstance(data, tuple) and len(data) == 2 and isinstance(data[0], gm_vision.Button):
+    if isinstance(data, tuple) and len(data) == 2 and isinstance(data[0], vision.Button):
         return solve_typed(frame, data)
     if isinstance(data, tuple) and len(data) == 4:
         return solve_picture(frame, data)

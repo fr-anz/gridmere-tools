@@ -13,7 +13,7 @@ log(msg), notify(msg), and present()/restore() to bring the game to the user
 for a Quick check and put it back afterwards. Keeping input behind that interface lets tests drive
 the brain with synthetic frames and a fake clock.
 
-Quick checks are answered by `gm_solver` when `solve_checks` is on: the plan
+Quick checks are answered by `solver` when `solve_checks` is on: the plan
 it returns (type the sum's answer, or click a fish) is played back with the
 same humanised timing as the rest of the macro. A check the solver cannot
 read falls back to the old behaviour: pause, notify and bring the game up.
@@ -53,8 +53,8 @@ DEFAULT_CFG = {
 
 
 def _default_solve(frame, state, data):
-    import gm_solver                      # lazy: the GTK window runs without OpenCV
-    return gm_solver.solve(frame, state, data)
+    from gridmere_fisher import solver                      # lazy: the GTK window runs without OpenCV
+    return solver.solve(frame, state, data)
 
 
 class Brain:

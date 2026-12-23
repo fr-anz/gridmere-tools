@@ -5,8 +5,8 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gm_brain import Brain  # noqa: E402
-from gm_vision import Button, GridCheck, Minigame  # noqa: E402
+from gridmere_fisher.brain import Brain  # noqa: E402
+from gridmere_fisher.vision import Button, GridCheck, Minigame  # noqa: E402
 
 FIXED = {
     'cast_point': [900, 800], 'lead': 0.0, 'cast_jitter': 0,

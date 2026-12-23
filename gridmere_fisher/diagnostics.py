@@ -7,7 +7,7 @@ from threading import Lock
 
 import cv2
 
-from gm_config import EVENTS_DIR
+from gridmere_fisher.config import EVENTS_DIR
 
 
 _last_dt = None

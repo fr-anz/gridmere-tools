@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cross-platform Tkinter window for Gridmere Fisher (Windows default, Linux fallback).
 
-Drives gm_runner.py over JSON lines using the exact same protocol as gm_ui.py.
+Drives gridmere_fisher/runner.py over JSON lines using the exact same protocol as gridmere_fisher/ui/gtk.py.
 """
 import base64
 import json
@@ -16,7 +16,7 @@ import time
 import tkinter as tk
 from tkinter import ttk
 
-from gm_config import (CONTROL_PORT_FILE, CONTROL_SOCKET, HERE, IS_WINDOWS,
+from gridmere_fisher.config import (CONTROL_PORT_FILE, CONTROL_SOCKET, IS_WINDOWS,
                        SETTINGS, Lifetime, format_range, load_cfg, parse_range,
                        resource_dir, runner_command, save_cfg, subprocess_kwargs)
 
@@ -100,7 +100,7 @@ def _load_preview_photo(path, max_w=1280, max_h=720):
 
 
 class MacroProcess:
-    """The gm_runner.py child process communicating over UTF-8 JSON lines."""
+    """The gridmere_fisher/runner.py child process communicating over UTF-8 JSON lines."""
 
     def __init__(self, inbox):
         self.inbox = inbox
@@ -196,8 +196,8 @@ class CastPicker(tk.Toplevel):
         self.focus_force()
         if IS_WINDOWS:
             self.update_idletasks()
-            import gm_win32
-            gm_win32.set_dark_titlebar(self.winfo_id())
+            from gridmere_fisher.platform import win32
+            win32.set_dark_titlebar(self.winfo_id())
 
     def _clicked(self, event):
         self.on_pick([round(event.x / self.scale), round(event.y / self.scale)])
@@ -236,8 +236,8 @@ class FisherWindow:
 
         if IS_WINDOWS:
             self.root.update_idletasks()
-            import gm_win32
-            gm_win32.set_dark_titlebar(self.root.winfo_id())
+            from gridmere_fisher.platform import win32
+            win32.set_dark_titlebar(self.root.winfo_id())
 
         self._start_control_server()
         self.macro.ensure()
@@ -564,8 +564,8 @@ class FisherWindow:
     # -- runner messages & polling -------------------------------------------
     def _poll(self):
         if IS_WINDOWS:
-            import gm_win32
-            pressed = gm_win32.f8_down()
+            from gridmere_fisher.platform import win32
+            pressed = win32.f8_down()
             if pressed and not self._f8_was_down:
                 self._debounced_toggle()
             self._f8_was_down = pressed
@@ -809,8 +809,8 @@ class FisherWindow:
 
 def main():
     if IS_WINDOWS:
-        import gm_win32
-        gm_win32.enable_dpi_awareness()
+        from gridmere_fisher.platform import win32
+        win32.enable_dpi_awareness()
     root = tk.Tk()
     FisherWindow(root)
     root.mainloop()

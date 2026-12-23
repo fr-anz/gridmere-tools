@@ -7,7 +7,7 @@ import cv2
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import gm_vision as v  # noqa: E402
+from gridmere_fisher import vision as v  # noqa: E402
 
 FIX = ROOT / 'tests' / 'fixtures'
 
@@ -216,7 +216,7 @@ class Dialogs(unittest.TestCase):
         self.assertLess(answer.y, submit.y)
 
     def test_grid_check_detected(self):
-        image = cv2.imread(str(ROOT / 'Captcha' / 'new.png'))
+        image = cv2.imread(str(FIX / 'captcha' / 'new.png'))
         self.assertIsNotNone(image)
         for factor in (1.0, 1.25):
             with self.subTest(scale=factor):
@@ -240,7 +240,7 @@ class Dialogs(unittest.TestCase):
         enlarged = cv2.resize(frame('quick_check.jpg'), None, fx=1.25, fy=1.25)
         self.assertIsNotNone(v.quick_check_header(enlarged))
         canvas = frame('idle.jpg').copy()
-        dialog = cv2.imread(str(ROOT / 'Captcha' / 'new.png'))
+        dialog = cv2.imread(str(FIX / 'captcha' / 'new.png'))
         nh, nw = dialog.shape[:2]
         canvas[280:280 + nh, 570:570 + nw] = dialog
         self.assertIsNotNone(v.quick_check_header(canvas))

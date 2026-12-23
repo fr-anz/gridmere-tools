@@ -10,8 +10,8 @@ import cv2
 import numpy as np
 
 from bench import check_events
-from gm_diagnostics import MinigameRecorder, save_failure_event
-from gm_vision import Minigame
+from gridmere_fisher.diagnostics import MinigameRecorder, save_failure_event
+from gridmere_fisher.vision import Minigame
 
 FIX = Path(__file__).parent / 'fixtures'
 
@@ -36,8 +36,8 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(len(list(self.root.glob('*/old.png'))), 3)
         self.assertIsNone(save_failure_event(self.frame, 'lost', paths[-1]))
 
-    @patch('gm_diagnostics._last_dt', None)
-    @patch('gm_diagnostics.datetime')
+    @patch('gridmere_fisher.diagnostics._last_dt', None)
+    @patch('gridmere_fisher.diagnostics.datetime')
     def test_lost_rotation_with_frozen_clock(self, clock):
         clock.now.return_value = datetime(2026, 1, 2, 3, 4, 5, 123456)
         recorder = MinigameRecorder()
@@ -91,7 +91,7 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(len(grid['result']['point']), 2)
 
     def test_strict_filtered_json(self):
-        with patch.object(check_events.gm_solver, 'solve', return_value=None), \
+        with patch.object(check_events.solver, 'solve', return_value=None), \
                 patch('sys.stdout', new_callable=io.StringIO) as output:
             code = check_events.main(['--strict', '--json', '--failures-only',
                                       str(FIX / 'idle.jpg'), str(FIX / 'grid_odd_one_out.jpg')])

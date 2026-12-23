@@ -11,7 +11,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import gm_stats  # noqa: E402
+from gridmere_fisher import stats as game_stats  # noqa: E402
 
 FIX = ROOT / 'tests' / 'fixtures'
 
@@ -28,13 +28,13 @@ def hud_frame(name):
 class ReadCoins(unittest.TestCase):
     def test_tightly_spaced_ones(self):
         frame = hud_frame('hud_1665_11100.png')
-        self.assertEqual(gm_stats.read_number(gm_stats.hud_crop(frame, 'gold')), 1665)
-        self.assertEqual(gm_stats.read_number(gm_stats.hud_crop(frame, 'blue')), 11100)
+        self.assertEqual(game_stats.read_number(game_stats.hud_crop(frame, 'gold')), 1665)
+        self.assertEqual(game_stats.read_number(game_stats.hud_crop(frame, 'blue')), 11100)
 
     def test_recorded_frame(self):
         frame = cv2.imread(str(FIX / 'idle.jpg'))
-        self.assertEqual(gm_stats.read_number(gm_stats.hud_crop(frame, 'gold')), 1662)
-        self.assertEqual(gm_stats.read_number(gm_stats.hud_crop(frame, 'blue')), 440)
+        self.assertEqual(game_stats.read_number(game_stats.hud_crop(frame, 'gold')), 1662)
+        self.assertEqual(game_stats.read_number(game_stats.hud_crop(frame, 'blue')), 440)
 
     def test_enlarged_hud_on_same_resolution(self):
         original = hud_frame('hud_1665_11100.png')
@@ -42,15 +42,15 @@ class ReadCoins(unittest.TestCase):
         picture = cv2.resize(original[:272, :330], None, fx=1.25, fy=1.25,
                              interpolation=cv2.INTER_NEAREST)
         frame[:picture.shape[0], :picture.shape[1]] = picture
-        self.assertEqual(gm_stats.read_number(gm_stats.hud_crop(frame, 'gold')), 1665)
-        self.assertEqual(gm_stats.read_number(gm_stats.hud_crop(frame, 'blue')), 11100)
+        self.assertEqual(game_stats.read_number(game_stats.hud_crop(frame, 'gold')), 1665)
+        self.assertEqual(game_stats.read_number(game_stats.hud_crop(frame, 'blue')), 11100)
 
     def test_shifted_hud_below_top_bar(self):
         idle = cv2.imread(str(FIX / 'idle.jpg'))
         shifted = np.full_like(idle, (48, 58, 75))
         shifted[42:, 10:] = idle[:-42, :-10]
-        self.assertEqual(gm_stats.read_number(gm_stats.hud_crop(shifted, 'gold')), 1662)
-        self.assertEqual(gm_stats.read_number(gm_stats.hud_crop(shifted, 'blue')), 440)
+        self.assertEqual(game_stats.read_number(game_stats.hud_crop(shifted, 'gold')), 1662)
+        self.assertEqual(game_stats.read_number(game_stats.hud_crop(shifted, 'blue')), 440)
 
     def test_enlarged_hud_shifted_below_top_bar(self):
         original = hud_frame('hud_1665_11100.png')
@@ -61,13 +61,13 @@ class ReadCoins(unittest.TestCase):
                                      interpolation=cv2.INTER_NEAREST)
                 h, w = picture.shape[:2]
                 frame[42:42 + h, :w] = picture
-                self.assertEqual(gm_stats.read_number(gm_stats.hud_crop(frame, 'gold')), 1665)
-                self.assertEqual(gm_stats.read_number(gm_stats.hud_crop(frame, 'blue')), 11100)
+                self.assertEqual(game_stats.read_number(game_stats.hud_crop(frame, 'gold')), 1665)
+                self.assertEqual(game_stats.read_number(game_stats.hud_crop(frame, 'blue')), 11100)
 
     def test_dimmed_counter_reads_nothing(self):
         # A dialog dims the whole scene, including the HUD digits.
         frame = cv2.imread(str(FIX / 'caught.jpg'))
-        self.assertIsNone(gm_stats.read_number(gm_stats.hud_crop(frame, 'blue')))
+        self.assertIsNone(game_stats.read_number(game_stats.hud_crop(frame, 'blue')))
 
     def test_reads_digits_with_overlapping_nametag_or_white_background(self):
         frame = hud_frame('hud_1665_11100.png')
@@ -81,16 +81,16 @@ class ReadCoins(unittest.TestCase):
         crop_area[bg & ~keep_outline] = (255, 255, 255)
         cv2.putText(frame, 'Zena', (198, 258), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (0, 0, 0), 4)
         cv2.putText(frame, 'Zena', (198, 258), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (255, 255, 255), 2)
-        self.assertEqual(gm_stats.read_number(gm_stats.hud_crop(frame, 'gold')), 1665)
-        self.assertEqual(gm_stats.read_number(gm_stats.hud_crop(frame, 'blue')), 11100)
+        self.assertEqual(game_stats.read_number(game_stats.hud_crop(frame, 'gold')), 1665)
+        self.assertEqual(game_stats.read_number(game_stats.hud_crop(frame, 'blue')), 11100)
 
     def test_reads_coins_when_yellow_overlaps_gold_coin(self):
         frame = hud_frame('hud_1665_11100.png')
         # Flood the area around the gold coin with yellow so the gold coin merges with it;
         # the blue coin fallback must still recover the HUD layout.
         frame[150:224, :70] = (20, 200, 240)
-        self.assertEqual(gm_stats.read_number(gm_stats.hud_crop(frame, 'gold')), 1665)
-        self.assertEqual(gm_stats.read_number(gm_stats.hud_crop(frame, 'blue')), 11100)
+        self.assertEqual(game_stats.read_number(game_stats.hud_crop(frame, 'gold')), 1665)
+        self.assertEqual(game_stats.read_number(game_stats.hud_crop(frame, 'blue')), 11100)
 
     def test_session_reuses_last_hud_layout_when_both_coins_occluded(self):
         clean = hud_frame('hud_1665_11100.png')
@@ -99,8 +99,8 @@ class ReadCoins(unittest.TestCase):
         enlarged[42:42 + pic.shape[0], :pic.shape[1]] = pic
         occluded = enlarged.copy()
         occluded[:, :80] = (120, 120, 120)  # hide both coin icons while digits remain visible
-        with patch('gm_stats.time.monotonic', return_value=10.0):
-            session = gm_stats.Session()
+        with patch('gridmere_fisher.stats.time.monotonic', return_value=10.0):
+            session = game_stats.Session()
         session.read_coins(enlarged, 10.0)
         session.read_coins(occluded, 10.25)
         self.assertEqual(session.coins['gold'].value, 1665)
@@ -110,9 +110,9 @@ class ReadCoins(unittest.TestCase):
         before = cv2.imread(str(FIX / 'idle.jpg'))
         after = hud_frame('hud_1665_11100.png')
         brain = SimpleNamespace(mode='wait', catches=1, items=0, losses=0, sold=1, kept=0)
-        with patch('gm_stats.time.monotonic', return_value=100.0):
-            session = gm_stats.Session()
-            fresh_session = gm_stats.Session()
+        with patch('gridmere_fisher.stats.time.monotonic', return_value=100.0):
+            session = game_stats.Session()
+            fresh_session = game_stats.Session()
         session.read_coins(before, 100.0)
         session.read_coins(before, 100.25)
         self.assertEqual(session.snapshot(brain, 100.25)['blue_earned'], 0)
@@ -128,21 +128,21 @@ class SessionTelemetry(unittest.TestCase):
     def test_snapshot_includes_solver_and_timeout_counts(self):
         counts = dict(checks_solved=4, checks_retried=3, checks_failed=2, consecutive_no_bites=1)
         brain = SimpleNamespace(mode='wait', catches=0, items=0, losses=0, sold=0, kept=0, **counts)
-        snapshot = gm_stats.Session().snapshot(brain)
+        snapshot = game_stats.Session().snapshot(brain)
         for key, value in counts.items():
             self.assertEqual(snapshot[key], value)
 
 
 class Counter(unittest.TestCase):
     def test_needs_two_matching_readings(self):
-        c = gm_stats.Counter()
+        c = game_stats.Counter()
         for reading in (11100, None, 11100, 11260, 11260):
             c.feed(reading)
         self.assertEqual((c.first, c.value, c.earned), (11100, 11260, 160))
 
     def test_active_time_excludes_pauses(self):
-        with patch('gm_stats.time.monotonic', return_value=10.0):
-            session = gm_stats.Session()
+        with patch('gridmere_fisher.stats.time.monotonic', return_value=10.0):
+            session = game_stats.Session()
         session.set_paused(True, 20.0)
         self.assertEqual(session.active_time(50.0) - session.started, 10.0)
         session.set_paused(False, 50.0)
