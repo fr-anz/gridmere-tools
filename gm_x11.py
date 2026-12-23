@@ -15,7 +15,8 @@ import time
 import numpy as np
 
 KEYSYMS = {'space': 0x20, ' ': 0x20, 'left': 0xff51, 'right': 0xff53, 'up': 0xff52,
-           'down': 0xff54, 'enter': 0xff0d, 'esc': 0xff1b}
+           'down': 0xff54, 'enter': 0xff0d, 'esc': 0xff1b,
+           'ctrl': 0xffe3, 'backspace': 0xff08}
 
 
 def keysym(key):

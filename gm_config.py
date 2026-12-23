@@ -54,12 +54,15 @@ LOG_FILE = APP_DIR / 'fisher.log'
 CONTROL_SOCKET = APP_DIR / 'control.sock'
 CONTROL_PORT_FILE = APP_DIR / 'control.port'
 STATS_FILE = APP_DIR / 'stats.json'
-LICENSE_FILE = APP_DIR / 'license.json'
 EVENTS_DIR = APP_DIR / 'events'
 CAPTURE_FILE = APP_DIR / 'capture.png'
 
 APP_DEFAULTS = dict(DEFAULT_CFG, game_output=None, input='windows' if IS_WINDOWS else 'wayland',
-                    x_display=':5', main_output='DP-1')
+                    x_display=':5', main_output='DP-1',
+                    webhook_url='', alert_sound=False,
+                    max_no_bite_timeouts=0, max_session_minutes=0,
+                    max_session_catches=0, max_session_coins=0,
+                    break_every_minutes=0, break_duration_minutes=0)
 
 
 def subprocess_kwargs():
@@ -94,7 +97,7 @@ def find_tesseract(platform=None, env=None):
                 return str(path)
     return None
 
-# (key, label, kind, min, max, step)   kind: text | float | range
+# (key, label, kind, min, max, step)   kind: text | optional_text | bool | float | range
 SETTINGS = [
     ('left_key', 'Move left key', 'text', 0, 0, 0),
     ('right_key', 'Move right key', 'text', 0, 0, 0),
@@ -106,6 +109,7 @@ SETTINGS = [
     ('bite_timeout', 'Recast if no bite within (s)', 'float', 5, 600, 5),
     ('result_timeout', 'Wait for the catch dialog (s)', 'float', 1, 20, 0.5),
     ('resume_after', 'Resume after a Quick check (s)', 'float', 0, 30, 0.5),
+    ('solve_checks', 'Solve Quick checks automatically', 'bool', 0, 0, 0),
     ('solve_delay', 'Delay before answering a check', 'range', 0, 10, 0),
     ('type_gap', 'Between typed digits', 'range', 0, 5, 0),
     ('hook_delay', 'Reaction to a bite', 'range', 0, 2, 0),
@@ -115,6 +119,14 @@ SETTINGS = [
     ('steer_lag', 'Steering reaction time', 'range', 0, 0.5, 0),
     ('key_hold', 'Key and click hold time', 'range', 0.02, 0.5, 0),
     ('cast_jitter', 'Cast spot randomness (px)', 'float', 0, 60, 1),
+    ('alert_sound', 'Play alert sound on pause / stop', 'bool', 0, 0, 0),
+    ('webhook_url', 'Webhook URL (Discord / ntfy / HTTP)', 'optional_text', 0, 0, 0),
+    ('max_no_bite_timeouts', 'Stop after consecutive no-bite timeouts (0 = off)', 'float', 0, 100, 1),
+    ('max_session_minutes', 'Stop after active minutes (0 = off)', 'float', 0, 1440, 10),
+    ('max_session_catches', 'Stop after catches (0 = off)', 'float', 0, 100000, 50),
+    ('max_session_coins', 'Stop after blue coins earned (0 = off)', 'float', 0, 10000000, 1000),
+    ('break_every_minutes', 'Auto-break every N active minutes (0 = off)', 'float', 0, 480, 5),
+    ('break_duration_minutes', 'Auto-break duration (min)', 'float', 0, 120, 1),
 ]
 
 

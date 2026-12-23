@@ -124,6 +124,15 @@ class ReadCoins(unittest.TestCase):
         self.assertIsNone(fresh_session.snapshot(brain, 101.25)['blue_earned'])
 
 
+class SessionTelemetry(unittest.TestCase):
+    def test_snapshot_includes_solver_and_timeout_counts(self):
+        counts = dict(checks_solved=4, checks_retried=3, checks_failed=2, consecutive_no_bites=1)
+        brain = SimpleNamespace(mode='wait', catches=0, items=0, losses=0, sold=0, kept=0, **counts)
+        snapshot = gm_stats.Session().snapshot(brain)
+        for key, value in counts.items():
+            self.assertEqual(snapshot[key], value)
+
+
 class Counter(unittest.TestCase):
     def test_needs_two_matching_readings(self):
         c = gm_stats.Counter()

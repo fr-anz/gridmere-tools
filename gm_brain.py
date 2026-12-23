@@ -37,6 +37,7 @@ DEFAULT_CFG = {
     'solve_attempts': 2,            # give up and call the human after this many tries
     'solve_settle': 1.0,            # s the Quick check must hold still before solving
     'solve_watch': 4.0,             # s to keep reading a check that will not parse yet
+    'solve_post_click_debounce': 0.6,  # s to ignore a closing panel's animation
     'solve_grace': 4.0,             # s to wait for a check to close after answering
     # Human-like timing ranges [min, max] in seconds.
     'hook_delay': [0.25, 0.55],     # bite seen -> press the hook key
@@ -82,6 +83,10 @@ class Brain:
         self.lost_at = -1e9
         self.kept = 0
         self.losses = 0
+        self.checks_solved = 0
+        self.checks_retried = 0
+        self.checks_failed = 0
+        self.consecutive_no_bites = 0
         self.started = False
         self.solve_queue = []        # [(due, kind, arg)] pending solver actions
         self.solve_attempt = 0
@@ -98,6 +103,8 @@ class Brain:
         return self.rng.uniform(lo, hi) if hi > lo else float(lo)
 
     def _enter(self, mode, now, note=None, delay=None):
+        if mode == 'paused' and self.mode in ('watching', 'solving'):
+            self.checks_failed += 1
         if mode != self.mode and note:
             self.io.log(note)
         self.mode, self.since, self.done = mode, now, False
@@ -153,6 +160,7 @@ class Brain:
             self._enter('cast', now, 'Quick check gone - resuming.', 'recast_delay')
         if self.mode == 'solving':
             if self.solve_fired:
+                self.checks_solved += 1
                 self._enter('cast', now, 'Quick check answered - resuming.', 'recast_delay')
             else:
                 self._enter('cast', now,
@@ -165,6 +173,8 @@ class Brain:
                 self._enter('cast', now, 'Quick check gone - resuming.', 'recast_delay')
             return
 
+        if state in ('minigame', 'caught', 'item'):
+            self.consecutive_no_bites = 0
         if state == 'minigame':
             if self.mode != 'minigame':
                 self.lost_at = -1e9
@@ -191,6 +201,7 @@ class Brain:
 
         settling = self.mode == 'wait' and now - self.since < cfg['cast_settle']
         if state == 'bite' and self.mode in ('wait', 'cast') and not settling:
+            self.consecutive_no_bites = 0
             self._enter('bite', now, 'Bite!', 'hook_delay')
 
         getattr(self, '_' + self.mode)(now)
@@ -213,6 +224,7 @@ class Brain:
 
     def _wait(self, now):
         if now - self.since >= self.cfg['bite_timeout']:
+            self.consecutive_no_bites += 1
             self._enter('cast', now, 'No bite in time - recasting.', 'recast_delay')
 
     def _bite(self, now):
@@ -269,22 +281,21 @@ class Brain:
     def _watching(self, data, frame, now):
         """The check will not read yet - give it time to settle on screen."""
         cfg = self.cfg
+        moved = self._shift(self.last_data, data) > 4
+        self.last_data = data
+        if moved:
+            self.watch_stable = now
+        elif cfg.get('solve_checks') and now - self.watch_stable >= cfg.get('solve_settle', 0.0):
+            # The first readable frame can arrive on the timeout tick.
+            plan = self.solve(frame, 'quick_check', data)
+            if plan is not None:
+                self._plan_found(plan, data, now)
+                return
         if now - self.watch_since >= cfg['solve_watch']:
             self._enter('paused', now,
                         'Quick check on screen - paused. Answer it in the game to continue.')
             self.io.notify('Gridmere Quick check: answer it to keep fishing.')
             self.io.present()
-            return
-        if self._shift(self.last_data, data) > 4:
-            self.last_data = data
-            self.watch_stable = now
-            return
-        self.last_data = data
-        if now - self.watch_stable < cfg.get('solve_settle', 0.0):
-            return
-        plan = self.solve(frame, 'quick_check', data) if self.cfg.get('solve_checks') else None
-        if plan is not None:
-            self._plan_found(plan, data, now)
 
     def _queue_plan(self, plan, data, now):
         """Turn a solver plan into timed actions, humanised like everything else."""
@@ -297,6 +308,9 @@ class Brain:
             queue.append((due, 'click', plan['point']))
         elif plan['kind'] == 'type':
             queue.append((due, 'click', plan['box']))
+            if self.solve_attempt > 1:
+                due += self._draw('type_gap')
+                queue.append((due, 'clear', None))
             for ch in str(plan['text']):
                 due += self._draw('type_gap')
                 queue.append((due, 'key', ch))
@@ -324,9 +338,22 @@ class Brain:
             return float('inf')
         return float(max(abs(x - y) for x, y in zip(a, b)))
 
+    def _closing_panel(self, data, now):
+        if (self.solve_queue or not self.solve_fired or
+                now - self.solve_acted >= self.cfg['solve_post_click_debounce']):
+            return False
+        # A separate panel elsewhere is already a new check, even during fade-out.
+        a, b = self._anchor(self.solve_data), self._anchor(data)
+        if a and b and len(a) == len(b) == 4:
+            return (a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and
+                    a[1] < b[1] + b[3] and b[1] < a[1] + a[3])
+        return True
+
     def _solving(self, data, frame, now):
         cfg = self.cfg
         if self._shift(self.solve_data, data) > 15:
+            if self._closing_panel(data, now):
+                return
             # answered or expired, and a new check took its place: re-read it,
             # the queued clicks were aimed at the old one
             self.io.log('The Quick check on screen changed - re-reading it.')
@@ -342,10 +369,17 @@ class Brain:
             due, kind, arg = self.solve_queue.pop(0)
             if kind == 'click':
                 self.io.click_at(*arg)
+            elif kind == 'clear':
+                self.io.key_down('ctrl')
+                try:
+                    self.io.tap('a', self._draw('key_hold'))
+                finally:
+                    self.io.key_up('ctrl')
+                self.io.tap('backspace', self._draw('key_hold'))
             else:
                 self.io.tap(str(arg), self._draw('key_hold'))
             self.solve_acted = now
-            self.solve_fired = True
+            self.solve_fired = not self.solve_queue
         if self.solve_queue:
             return
         if now - self.solve_acted < cfg['solve_grace']:
@@ -355,6 +389,7 @@ class Brain:
             self.solve_attempt += 1
             plan = self.solve(frame, 'quick_check', data) if frame is not None else None
             if plan is not None:
+                self.checks_retried += 1
                 self.io.log(f'Quick check still up - retrying ({plan["kind"]}).')
                 self._queue_plan(plan, data, now)
                 return
@@ -386,9 +421,12 @@ class Brain:
             target += (x1 - x0) / (t1 - t0) * cfg['lead']
         target = min(max(target, game.left), game.right)
         error = target - centre
-        if error > cfg['deadband']:
+        deadband = cfg['deadband']
+        if deadband > 0 and getattr(game, 'width', 0) > 0:
+            deadband *= max(0.5, min(2.5, game.width / 806.0))
+        if error > deadband:
             self._steer(cfg['right_key'], now)
-        elif error < -cfg['deadband']:
+        elif error < -deadband:
             self._steer(cfg['left_key'], now)
         else:
             self._steer(None, now)

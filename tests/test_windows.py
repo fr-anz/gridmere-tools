@@ -12,6 +12,7 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import build_windows  # noqa: E402
 import gm_config  # noqa: E402
 import gm_core  # noqa: E402
 import gm_win32  # noqa: E402
@@ -184,6 +185,27 @@ class WindowsCoreDispatch(unittest.TestCase):
             self.assertEqual(received, [b'toggle'])
         finally:
             server.close()
+
+
+class PackagingAndFrozenSupport(unittest.TestCase):
+    def test_frozen_resource_dir_and_runner_command(self):
+        with mock.patch.object(sys, 'frozen', True, create=True), \
+             mock.patch.object(sys, '_MEIPASS', '/tmp/bundle', create=True):
+            self.assertTrue(gm_config.is_frozen())
+            self.assertEqual(gm_config.resource_dir(), Path('/tmp/bundle'))
+            self.assertEqual(gm_config.runner_command(), [sys.executable, '--runner'])
+
+    def test_build_windows_command_and_dry_run(self):
+        cmd_nuitka = build_windows.build_command('nuitka', 'dist')
+        self.assertIn('--onefile', cmd_nuitka)
+        self.assertIn('--windows-console-mode=disable', cmd_nuitka)
+        self.assertIn('--include-data-dir=sprites=sprites', cmd_nuitka)
+
+        cmd_pyi = build_windows.build_command('pyinstaller', 'dist')
+        self.assertIn('--onefile', cmd_pyi)
+        self.assertIn('--noconsole', cmd_pyi)
+
+        self.assertEqual(build_windows.main(['--dry-run']), 0)
 
 
 if __name__ == '__main__':

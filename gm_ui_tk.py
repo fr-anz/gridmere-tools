@@ -222,7 +222,6 @@ class FisherWindow:
         self._f8_was_down = False
         self._last_toggle = 0.0
         self.server = None
-        self.pending_update = None
 
         self.inbox = queue.Queue()
         self.macro = MacroProcess(self.inbox)
@@ -242,7 +241,6 @@ class FisherWindow:
 
         self._start_control_server()
         self.macro.ensure()
-        self._start_update_check(silent=True)
         self._poll()
 
     def _setup_style(self):
@@ -276,14 +274,6 @@ class FisherWindow:
         return btn
 
     def _build_layout(self):
-        self.update_banner = tk.Frame(self.root, bg='#1f3554', highlightthickness=1,
-                                      highlightbackground=PALETTE['accent'], padx=14, pady=8)
-        self.update_banner_label = tk.Label(self.update_banner, text='', bg='#1f3554',
-                                            fg=PALETTE['text'], font=(FONT_UI, 9, 'bold'), anchor='w')
-        self.update_banner_label.pack(side='left', fill='x', expand=True)
-        self._make_button(self.update_banner, 'Update now', self.open_update_dialog,
-                          bg=PALETTE['accent'], font_size=9, bold=True, padx=12, pady=4).pack(side='right')
-
         self.notebook = ttk.Notebook(self.root)
         self.notebook.pack(fill='both', expand=True, padx=14, pady=(12, 8))
 
@@ -471,10 +461,16 @@ class FisherWindow:
 
         groups = [
             ('Controls', None, ['left_key', 'right_key', 'catch_key']),
+            ('Quick checks', None, ['solve_checks', 'solve_delay', 'type_gap']),
             ('Fishing', None, ['deadband', 'lead', 'catch_at', 'cast_settle', 'bite_timeout',
                                'result_timeout', 'resume_after', 'cast_jitter']),
             ('Human-like timing', 'Seconds as min-max; a random value in between is used each time.',
              ['hook_delay', 'reel_delay', 'dialog_delay', 'recast_delay', 'steer_lag', 'key_hold']),
+            ('Safety & alerts',
+             'Limits are off at 0. Supports Discord, ntfy, and generic HTTP webhooks.',
+             ['alert_sound', 'webhook_url', 'max_no_bite_timeouts', 'max_session_minutes',
+              'max_session_catches', 'max_session_coins', 'break_every_minutes',
+              'break_duration_minutes']),
         ]
         spec = {key: (label, kind, lo, hi, step) for key, label, kind, lo, hi, step in SETTINGS}
         for title, desc, keys in groups:
@@ -487,29 +483,31 @@ class FisherWindow:
                 caption = label + (' (s, min-max)' if kind == 'range' else '')
                 tk.Label(row, text=caption, bg=PALETTE['card'], fg=PALETTE['text'],
                          font=(FONT_UI, 10)).pack(side='left')
-                var = tk.StringVar(value=format_range(value) if kind == 'range' else f'{value:g}' if kind == 'float' else str(value))
-                entry = tk.Entry(
-                    row, textvariable=var, width=16, justify='right',
-                    bg=PALETTE['input'], fg=PALETTE['text'], insertbackground=PALETTE['text'],
-                    relief='flat', highlightthickness=1, highlightbackground=PALETTE['border'],
-                    highlightcolor=PALETTE['accent'], font=(FONT_MONO, 10),
-                )
-                entry.pack(side='right', ipady=3)
-                var.trace_add('write', lambda *_a: self._schedule_save())
-                self.rows[key] = (entry, var, kind, lo, hi)
-
-        import gm_updater
-        upd_card = make_group('Updates', f'Current version: v{gm_updater.current_version()}')
-        upd_row = tk.Frame(upd_card, bg=PALETTE['card'])
-        upd_row.pack(fill='x', pady=4)
-        self.update_status_label = tk.Label(upd_row, text='Checks automatically on launch.',
-                                            bg=PALETTE['card'], fg=PALETTE['muted'],
-                                            font=(FONT_UI, 9), anchor='w')
-        self.update_status_label.pack(side='left', fill='x', expand=True)
-        self.check_update_btn = self._make_button(upd_row, 'Check for updates',
-                                                  lambda: self._start_update_check(silent=False),
-                                                  font_size=9, padx=12, pady=5)
-        self.check_update_btn.pack(side='right')
+                if kind == 'bool':
+                    var = tk.BooleanVar(value=bool(value))
+                    widget = tk.Checkbutton(
+                        row, variable=var, bg=PALETTE['card'], activebackground=PALETTE['card'],
+                        selectcolor=PALETTE['input'], fg=PALETTE['text'],
+                        highlightthickness=0, bd=0, command=self._schedule_save,
+                    )
+                    widget.pack(side='right')
+                    self.rows[key] = (widget, var, kind, lo, hi)
+                else:
+                    var = tk.StringVar(
+                        value=format_range(value) if kind == 'range' else
+                              f'{value:g}' if kind == 'float' else str(value)
+                    )
+                    width = 30 if kind == 'optional_text' else 16
+                    justify = 'left' if kind == 'optional_text' else 'right'
+                    entry = tk.Entry(
+                        row, textvariable=var, width=width, justify=justify,
+                        bg=PALETTE['input'], fg=PALETTE['text'], insertbackground=PALETTE['text'],
+                        relief='flat', highlightthickness=1, highlightbackground=PALETTE['border'],
+                        highlightcolor=PALETTE['accent'], font=(FONT_MONO, 10),
+                    )
+                    entry.pack(side='right', ipady=3)
+                    var.trace_add('write', lambda *_a: self._schedule_save())
+                    self.rows[key] = (entry, var, kind, lo, hi)
 
     def _collect(self):
         input_mode = 'windows' if IS_WINDOWS else ('x11' if self.input_var.get() == 'Background' else 'wayland')
@@ -517,8 +515,11 @@ class FisherWindow:
                    dialog_choice='sell' if self.choice_var.get() == 'Sell' else 'keep',
                    input=input_mode)
         ok = True
-        for key, (entry, var, kind, lo, hi) in self.rows.items():
-            entry.config(bg=PALETTE['input'], highlightbackground=PALETTE['border'])
+        for key, (widget, var, kind, lo, hi) in self.rows.items():
+            if kind == 'bool':
+                new[key] = bool(var.get())
+                continue
+            widget.config(bg=PALETTE['input'], highlightbackground=PALETTE['border'])
             try:
                 raw = var.get().strip()
                 if kind == 'float':
@@ -528,13 +529,15 @@ class FisherWindow:
                     new[key] = round(val, 4)
                 elif kind == 'range':
                     new[key] = parse_range(raw, lo, hi)
+                elif kind == 'optional_text':
+                    new[key] = raw
                 else:
                     text = raw.lower()
                     if not text:
                         raise ValueError('empty')
                     new[key] = text
             except ValueError:
-                entry.config(bg=PALETTE['input_err'], highlightbackground=PALETTE['red'])
+                widget.config(bg=PALETTE['input_err'], highlightbackground=PALETTE['red'])
                 ok = False
         return new if ok else None
 
@@ -587,18 +590,6 @@ class FisherWindow:
             self.on_capture(msg)
         elif kind == 'toggle':
             self._debounced_toggle()
-        elif kind == 'update_found':
-            self._on_update_found(msg['manifest'], msg.get('silent', True))
-        elif kind == 'update_none':
-            if not msg.get('silent', True):
-                self.update_status_label.config(text='You are up to date.', fg=PALETTE['green'])
-                self.toast('Gridmere Fisher is up to date')
-            self.check_update_btn.config(state='normal')
-        elif kind == 'update_error':
-            if not msg.get('silent', True):
-                self.update_status_label.config(text=msg['error'], fg=PALETTE['red'])
-                self.toast('Update check failed')
-            self.check_update_btn.config(state='normal')
         elif kind == 'exited':
             self.set_running(False)
 
@@ -672,7 +663,12 @@ class FisherWindow:
                       if s['success'] is not None else 'Waiting for the first result')
         c['rate'].set(f"{s['per_hour']:.0f}" if s['per_hour'] is not None else '—',
                       'Fish and items' if s['per_hour'] is not None else 'After one active minute')
-        c['time'].set(elapsed, 'Active fishing time')
+        solved = s.get('checks_solved', 0)
+        retried = s.get('checks_retried', 0)
+        failed = s.get('checks_failed', 0)
+        time_sub = (f'Checks: {solved} solved · {retried} retried · {failed} manual'
+                    if (solved or retried or failed) else 'Active fishing time')
+        c['time'].set(elapsed, time_sub)
         if s['ocr']:
             per_hour = s['blue_per_hour']
             earned = s['blue_earned']
@@ -744,50 +740,6 @@ class FisherWindow:
     def diagnose(self):
         self.macro.send(cmd='capture', purpose='diagnose', cfg=self.cfg)
 
-    # -- auto-updates --------------------------------------------------------
-    def _start_update_check(self, silent=True):
-        import gm_license
-        if not gm_license.get_api_url():
-            if not silent:
-                self.update_status_label.config(text='No update server configured in dev mode.', fg=PALETTE['muted'])
-            return
-        if not silent:
-            self.check_update_btn.config(state='disabled')
-            self.update_status_label.config(text='Checking for updates…', fg=PALETTE['muted'])
-
-        def work():
-            import gm_updater
-            try:
-                manifest = gm_updater.check_for_update()
-                if manifest:
-                    self.inbox.put({'type': 'update_found', 'manifest': manifest, 'silent': silent})
-                else:
-                    self.inbox.put({'type': 'update_none', 'silent': silent})
-            except gm_updater.UpdateError as exc:
-                self.inbox.put({'type': 'update_error', 'error': str(exc), 'silent': silent})
-
-        threading.Thread(target=work, daemon=True).start()
-
-    def _on_update_found(self, manifest, silent=True):
-        self.pending_update = manifest
-        self.check_update_btn.config(state='normal')
-        ver = manifest['version']
-        note = f" — {manifest['notes'].splitlines()[0]}" if manifest.get('notes') else ''
-        self.update_banner_label.config(text=f'Update v{ver} is available{note}')
-        self.update_status_label.config(text=f'Update v{ver} is available.', fg=PALETTE['blue'])
-        if not self.update_banner.winfo_ismapped():
-            self.update_banner.pack(fill='x', padx=14, pady=(10, 0), before=self.notebook)
-        if manifest.get('mandatory') or not silent:
-            self.open_update_dialog()
-
-    def open_update_dialog(self):
-        if not self.pending_update:
-            return
-        if self.running:
-            self.toast('Stop fishing before installing an update')
-            return
-        UpdateDialog(self.root, self.pending_update, on_ready_to_restart=self._on_close)
-
     def on_capture(self, msg):
         self.root.deiconify()
         self.root.lift()
@@ -855,249 +807,10 @@ class FisherWindow:
         self.root.destroy()
 
 
-class LicenseDialog:
-    """Dark-themed license activation window shown before the main dashboard."""
-
-    def __init__(self, root, initial_message=''):
-        self.root = root
-        self.activated = False
-        self.busy = False
-        self.hwid = ''
-        import gm_license
-        self.hwid = gm_license.machine_id()
-
-        self.root.title('Gridmere Fisher — Activate License')
-        self.root.geometry('500x285')
-        self.root.resizable(False, False)
-        self.root.configure(bg=PALETTE['bg'])
-
-        card = tk.Frame(self.root, bg=PALETTE['card'], highlightthickness=1,
-                        highlightbackground=PALETTE['border'], padx=20, pady=18)
-        card.pack(fill='both', expand=True, padx=16, pady=16)
-
-        tk.Label(card, text='Activate Gridmere Fisher', bg=PALETTE['card'], fg=PALETTE['text'],
-                 font=(FONT_UI, 14, 'bold'), anchor='w').pack(fill='x')
-        tk.Label(card, text='Enter your one-time license key. It will bind to this PC.',
-                 bg=PALETTE['card'], fg=PALETTE['muted'], font=(FONT_UI, 9), anchor='w').pack(fill='x', pady=(2, 12))
-
-        self.key_var = tk.StringVar(value=gm_license.load_saved_key())
-        self.entry = tk.Entry(
-            card, textvariable=self.key_var, bg=PALETTE['input'], fg=PALETTE['text'],
-            insertbackground=PALETTE['text'], relief='flat', highlightthickness=1,
-            highlightbackground=PALETTE['border'], highlightcolor=PALETTE['accent'],
-            font=(FONT_MONO, 12),
-        )
-        self.entry.pack(fill='x', ipady=7)
-        self.entry.bind('<Return>', lambda _e: self._submit())
-        self.entry.focus_set()
-
-        self.status_label = tk.Label(card, text=initial_message, bg=PALETTE['card'],
-                                     fg=PALETTE['amber'] if initial_message else PALETTE['muted'],
-                                     font=(FONT_UI, 9), anchor='w', wraplength=420, justify='left')
-        self.status_label.pack(fill='x', pady=(8, 12))
-
-        hwid_row = tk.Frame(card, bg=PALETTE['card'])
-        hwid_row.pack(fill='x', pady=(0, 12))
-        tk.Label(hwid_row, text=f'Machine ID: {self.hwid[:16]}…', bg=PALETTE['card'],
-                 fg=PALETTE['muted'], font=(FONT_MONO, 8), anchor='w').pack(side='left')
-        tk.Button(hwid_row, text='Copy ID', command=self._copy_hwid, bg=PALETTE['btn'],
-                  fg=PALETTE['text'], relief='flat', bd=0, cursor='hand2',
-                  font=(FONT_UI, 8), padx=8, pady=2).pack(side='right')
-
-        actions = tk.Frame(card, bg=PALETTE['card'])
-        actions.pack(fill='x')
-        self.activate_btn = tk.Button(
-            actions, text='Activate', command=self._submit, bg=PALETTE['accent'], fg='#ffffff',
-            activebackground=PALETTE['accent'], activeforeground='#ffffff',
-            relief='flat', bd=0, cursor='hand2', font=(FONT_UI, 10, 'bold'), padx=20, pady=7,
-        )
-        self.activate_btn.pack(side='right')
-        tk.Button(
-            actions, text='Exit', command=self.root.destroy, bg=PALETTE['btn'], fg=PALETTE['text'],
-            relief='flat', bd=0, cursor='hand2', font=(FONT_UI, 10), padx=14, pady=7,
-        ).pack(side='right', padx=(0, 8))
-
-        if IS_WINDOWS:
-            self.root.update_idletasks()
-            import gm_win32
-            gm_win32.set_dark_titlebar(self.root.winfo_id())
-
-    def _copy_hwid(self):
-        self.root.clipboard_clear()
-        self.root.clipboard_append(self.hwid)
-        self.status_label.config(text='Machine ID copied to clipboard.', fg=PALETTE['blue'])
-
-    def _submit(self):
-        if self.busy:
-            return
-        raw_key = self.key_var.get().strip()
-        if not raw_key:
-            self.status_label.config(text='Please enter your license key.', fg=PALETTE['red'])
-            return
-        self.busy = True
-        self.activate_btn.config(state='disabled', text='Checking…')
-        self.status_label.config(text='Contacting license server…', fg=PALETTE['muted'])
-
-        def work():
-            import gm_license
-            try:
-                gm_license.activate(raw_key)
-                self.root.after(0, self._on_success)
-            except gm_license.LicenseError as exc:
-                self.root.after(0, lambda msg=str(exc): self._on_error(msg))
-
-        threading.Thread(target=work, daemon=True).start()
-
-    def _on_success(self):
-        self.activated = True
-        self.root.destroy()
-
-    def _on_error(self, message):
-        self.busy = False
-        self.activate_btn.config(state='normal', text='Activate')
-        self.status_label.config(text=message, fg=PALETTE['red'])
-
-
-def _ensure_licensed():
-    import gm_license
-    if not gm_license.is_enabled():
-        return True
-    ok, reason = gm_license.verify_saved()
-    if ok:
-        return True
-    gate_root = tk.Tk()
-    dialog = LicenseDialog(gate_root, initial_message=reason)
-    gate_root.mainloop()
-    return dialog.activated
-
-
-class UpdateDialog(tk.Toplevel):
-    """Downloads, SHA-256 verifies, and applies a signed Windows .exe update."""
-
-    def __init__(self, parent, manifest, on_ready_to_restart):
-        super().__init__(parent)
-        self.manifest = manifest
-        self.on_ready_to_restart = on_ready_to_restart
-        self.cancel_event = threading.Event()
-        self.downloading = False
-
-        import gm_updater
-        self.self_update = gm_updater.can_self_update()
-
-        self.title(f"Update available — v{manifest['version']}")
-        self.geometry('480x270')
-        self.resizable(False, False)
-        self.configure(bg=PALETTE['bg'])
-        self.transient(parent)
-        self.grab_set()
-
-        card = tk.Frame(self, bg=PALETTE['card'], highlightthickness=1,
-                        highlightbackground=PALETTE['border'], padx=20, pady=18)
-        card.pack(fill='both', expand=True, padx=14, pady=14)
-
-        tk.Label(card, text=f"Gridmere Fisher v{manifest['version']}", bg=PALETTE['card'],
-                 fg=PALETTE['text'], font=(FONT_UI, 13, 'bold'), anchor='w').pack(fill='x')
-        notes = manifest.get('notes') or 'Bug fixes and improvements.'
-        tk.Label(card, text=notes, bg=PALETTE['card'], fg=PALETTE['muted'],
-                 font=(FONT_UI, 9), anchor='w', justify='left', wraplength=410).pack(fill='x', pady=(6, 14))
-
-        self.progress = ttk.Progressbar(card, mode='determinate', maximum=100)
-        self.progress.pack(fill='x', pady=(0, 8))
-        self.status = tk.Label(
-            card,
-            text='Ready to download and verify update.' if self.self_update else
-                 'Running from source: download the latest release manually.',
-            bg=PALETTE['card'], fg=PALETTE['muted'], font=(FONT_UI, 9), anchor='w', wraplength=410,
-        )
-        self.status.pack(fill='x', pady=(0, 14))
-
-        btns = tk.Frame(card, bg=PALETTE['card'])
-        btns.pack(fill='x')
-        action_text = 'Download & Restart' if self.self_update else 'Open Download Link'
-        self.install_btn = tk.Button(
-            btns, text=action_text, command=self._start, bg=PALETTE['accent'], fg='#ffffff',
-            activebackground=PALETTE['accent'], activeforeground='#ffffff',
-            relief='flat', bd=0, cursor='hand2', font=(FONT_UI, 10, 'bold'), padx=16, pady=7,
-        )
-        self.install_btn.pack(side='right')
-        self.cancel_btn = tk.Button(
-            btns, text='Later', command=self._cancel, bg=PALETTE['btn'], fg=PALETTE['text'],
-            relief='flat', bd=0, cursor='hand2', font=(FONT_UI, 10), padx=14, pady=7,
-        )
-        self.cancel_btn.pack(side='right', padx=(0, 8))
-
-        self.protocol('WM_DELETE_WINDOW', self._cancel)
-        if IS_WINDOWS:
-            self.update_idletasks()
-            import gm_win32
-            gm_win32.set_dark_titlebar(self.winfo_id())
-
-    def _start(self):
-        if not self.self_update:
-            import webbrowser
-            webbrowser.open(self.manifest['download_url'])
-            self.destroy()
-            return
-        if self.downloading:
-            return
-        self.downloading = True
-        self.install_btn.config(state='disabled', text='Downloading…')
-        self.cancel_btn.config(text='Cancel')
-        self.status.config(text='Downloading update…', fg=PALETTE['muted'])
-
-        def on_progress(done, total):
-            if total > 0:
-                pct = min(100.0, done * 100.0 / total)
-                label = f'Downloading… {pct:.0f}% ({done / 1048576:.1f} / {total / 1048576:.1f} MB)'
-            else:
-                pct = 0.0
-                label = f'Downloading… {done / 1048576:.1f} MB'
-            self.after(0, lambda p=pct, t=label: self._set_progress(p, t))
-
-        def work():
-            import gm_updater
-            try:
-                staged = gm_updater.download_update(self.manifest, on_progress=on_progress,
-                                                    cancel=self.cancel_event)
-                self.after(0, lambda: self.status.config(text='Verified SHA-256. Restarting…', fg=PALETTE['green']))
-                gm_updater.apply_windows_update(staged)
-                self.after(150, self._finish_restart)
-            except gm_updater.UpdateError as exc:
-                self.after(0, lambda msg=str(exc): self._on_error(msg))
-
-        threading.Thread(target=work, daemon=True).start()
-
-    def _set_progress(self, pct, label):
-        if self.winfo_exists():
-            self.progress['value'] = pct
-            self.status.config(text=label)
-
-    def _on_error(self, message):
-        if not self.winfo_exists():
-            return
-        self.downloading = False
-        self.install_btn.config(state='normal', text='Retry')
-        self.cancel_btn.config(text='Close')
-        self.status.config(text=message, fg=PALETTE['red'])
-
-    def _finish_restart(self):
-        if self.winfo_exists():
-            self.destroy()
-        self.on_ready_to_restart()
-
-    def _cancel(self):
-        self.cancel_event.set()
-        self.destroy()
-
-
 def main():
     if IS_WINDOWS:
         import gm_win32
         gm_win32.enable_dpi_awareness()
-    import gm_updater
-    gm_updater.cleanup_old_updates()
-    if not _ensure_licensed():
-        return 1
     root = tk.Tk()
     FisherWindow(root)
     root.mainloop()

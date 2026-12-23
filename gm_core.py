@@ -13,6 +13,8 @@ from uuid import uuid4
 import cv2
 import numpy as np
 
+import gm_alerts
+import gm_diagnostics
 import gm_niri
 import gm_stats
 import gm_vision
@@ -292,11 +294,26 @@ class Bot(threading.Thread):
                 monitor = game_monitor(capture, output)
             brain = Brain(self.cfg, io)
             session = gm_stats.Session()
+            recorder = gm_diagnostics.MinigameRecorder()
+            watchdog = gm_alerts.SafetyWatchdog(self.cfg)
             frames, last_report = 0, session.started
             last_output_check = session.started
+            last_modal_check = session.started
+            modal_since = None
+            modal_alerted = False
             last_event = None
             event_at, event_kept = 0.0, True
             result_kept = False
+
+            def alert(title, message, level='warning', desktop=True):
+                if desktop:
+                    notify(message, urgent=(level != 'info'))
+                gm_alerts.notify_webhook_async(
+                    self.cfg.get('webhook_url', ''), title, message, level=level, log=self.log
+                )
+                if self.cfg.get('alert_sound'):
+                    gm_alerts.play_alert_sound()
+
             while not self.halt.is_set():
                 if self.pause_requested.is_set():
                     if session.paused_at is None:
@@ -307,6 +324,19 @@ class Bot(threading.Thread):
                         self.report('stats', session.snapshot(brain, now))
                     self.halt.wait(0.05)
                     continue
+                if watchdog.on_break:
+                    now = time.monotonic()
+                    brk = watchdog.check_break(session.active_time(now) - session.started, now)
+                    if brk and brk[0] == 'resume':
+                        session.set_paused(False, now)
+                        brain.resume('idle', session.active_time(now))
+                        session.refresh_wallet(now)
+                        frames, last_report = 0, now
+                        self.log(brk[1])
+                        self.report('stats', session.snapshot(brain, now))
+                    else:
+                        self.halt.wait(0.2)
+                        continue
                 if win_mode or x11_mode:
                     frame = capture.grab()
                 else:
@@ -327,6 +357,7 @@ class Bot(threading.Thread):
                     session.set_paused(False, now)
                     brain.resume(state, session.active_time(now))
                     session.refresh_wallet(now)
+                    modal_since, modal_alerted = None, False
                     frames, last_report = 0, now
                     self.log('Session resumed.')
                     self.report('stats', session.snapshot(brain, now))
@@ -345,7 +376,27 @@ class Bot(threading.Thread):
                     if brain.mode != 'dialog':
                         result_kept = False
                     collections = brain.sold + brain.kept + brain.items
+                    prev_mode = brain.mode
+                    prev_done = brain.done
+                    prev_losses = brain.losses
+                    prev_checks_failed = brain.checks_failed
+                    if state == 'minigame':
+                        if prev_mode != 'minigame':
+                            recorder.reset()
+                        recorder.record(frame, data, now)
                     brain.update(state, data, session.active_time(now), frame)
+                    if brain.losses > prev_losses:
+                        self.log(f'Minigame summary: {recorder.summary()}')
+                        recorder.dump_lost()
+                        recorder.reset()
+                    elif state in ('caught', 'item') and recorder.frames:
+                        recorder.reset()
+                    if prev_mode == 'bite' and prev_done and brain.mode == 'cast' and state != 'minigame':
+                        gm_diagnostics.save_failure_event(frame, 'missed_bite')
+                    if brain.checks_failed > prev_checks_failed:
+                        gm_diagnostics.save_failure_event(frame, 'failed_check')
+                        alert('Gridmere Quick check', 'Quick check needs manual answer.',
+                              level='urgent', desktop=False)
                     # Use the same position check as collection. This is still
                     # the frame from before the click, even with zero delay.
                     if (state in ('caught', 'item') and brain.mode == 'dialog'
@@ -354,6 +405,45 @@ class Bot(threading.Thread):
                         result_kept = True
                     if brain.sold + brain.kept + brain.items != collections:
                         session.refresh_wallet(now)
+                    # Periodically check for unexpected blocking dialogs while idle.
+                    if state == 'idle' and brain.mode in ('cast', 'wait'):
+                        if now - last_modal_check >= 1.0:
+                            last_modal_check = now
+                            if gm_vision.blocking_modal(frame) is not None:
+                                if modal_since is None:
+                                    modal_since = now
+                                elif now - modal_since >= 3.0 and not modal_alerted:
+                                    modal_alerted = True
+                                    gm_diagnostics.save_failure_event(frame, 'blocking_modal')
+                                    self.log('Unexpected dialog on screen - pausing session.')
+                                    alert('Gridmere Fisher paused',
+                                          'Unexpected dialog detected on screen.', level='warning')
+                                    self.pause_requested.set()
+                                    continue
+                            else:
+                                modal_since, modal_alerted = None, False
+                    else:
+                        modal_since, modal_alerted = None, False
+                    # Check watchdog limits and scheduled breaks between catches.
+                    active_secs = session.active_time(now) - session.started
+                    stop_reason = watchdog.check_stop(
+                        active_secs,
+                        brain.catches + brain.items,
+                        max(session.coins['blue'].earned or 0, 0),
+                        brain.consecutive_no_bites,
+                    )
+                    if stop_reason and brain.mode not in ('minigame', 'bite', 'result', 'dialog', 'solving'):
+                        self.log(f'Stopping: {stop_reason}')
+                        alert('Gridmere Fisher stopped', stop_reason, level='warning')
+                        break
+                    if brain.mode in ('cast', 'wait'):
+                        brk = watchdog.check_break(active_secs, now)
+                        if brk and brk[0] == 'pause':
+                            brain.release_all()
+                            session.set_paused(True, now)
+                            self.log(brk[1])
+                            self.report('stats', session.snapshot(brain, now))
+                            continue
                 frames += 1
                 if now - last_report >= 0.5:
                     snap = session.snapshot(brain, now)
@@ -362,7 +452,13 @@ class Bot(threading.Thread):
                     frames, last_report = 0, now
         except Exception as exc:  # report every failure in the window and the log
             self.log(f'Stopped: {exc}')
-            notify(f'Stopped: {exc}')
+            notify(f'Stopped: {exc}', urgent=True)
+            gm_alerts.notify_webhook_async(
+                self.cfg.get('webhook_url', ''), 'Gridmere Fisher stopped', str(exc),
+                level='error', log=self.log,
+            )
+            if self.cfg.get('alert_sound'):
+                gm_alerts.play_alert_sound()
         finally:
             if session is not None:
                 self.report('stats', session.snapshot(brain))

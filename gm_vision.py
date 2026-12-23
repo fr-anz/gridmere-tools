@@ -102,6 +102,13 @@ class Minigame:
         return self.right - self.left
 
 
+def scaled_deadband(deadband, track_width, ref_width=806) -> float:
+    """Scale steering tolerance from the 1080p track (x=557..1363 exclusive)."""
+    if deadband <= 0:
+        return 0.0
+    return deadband * max(0.5, min(2.5, track_width / ref_width))
+
+
 def minigame(frame, search_height=0.45):
     """Find the CATCH THE FISH track from the geometry of its blue borders."""
     h, w = frame.shape[:2]
@@ -422,6 +429,47 @@ def challenge_panel(frame):
         left, right = part[:, :10].any(axis=1).mean(), part[:, -10:].any(axis=1).mean()
         if top >= 0.8 and max(left, right) >= 0.8 and min(left, right) >= 0.5:
             return int(x), int(y), int(w), int(h)
+    return None
+
+
+def blocking_modal(frame):
+    """Return the bounds of an unfamiliar centred dialog, never a click target."""
+    height, width = frame.shape[:2]
+    panels = blobs(mask(frame, DIALOG_BG, 20), max(160, width // 8),
+                   max(80, height // 12), 0.6)
+    for x, y, w, h in panels:
+        if not (0 < x and x + w < width and 0 < y and y + h < height):
+            continue
+        if abs(x + w / 2 - width / 2) > width * 0.08 or abs(y + h / 2 - height / 2) > height * 0.1:
+            continue
+        if not 1 <= w / h <= 5:
+            continue
+
+        panel = frame[y:y + h, x:x + w]
+        blue = mask(panel, BUTTON_BLUE, 24)
+        # Warning buttons can also be red or amber (BGR).
+        warm = cv2.inRange(panel, (0, 0, 200), (105, 205, 255)) > 0
+        buttons = blobs(blue | warm, max(40, w // 8), max(12, h // 16), 0.55)
+        if len(buttons) == 1:
+            bx, by, bw, bh = buttons[0]
+            if not (2 <= bw / bh <= 10 and by >= h * 0.5 and abs(bx + bw / 2 - w / 2) <= w * 0.1):
+                continue
+        elif not buttons:
+            # A thin frame alone is evidence only if all four sides are present.
+            pad = min(x, y, width - x - w, height - y - h, max(4, h // 24))
+            ring = mask(frame[y-pad:y+h+pad, x-pad:x+w+pad], CHALLENGE_FRAME, 14)
+            if not all(side.any(axis=0).mean() >= 0.8 for side in
+                       (ring[:pad], ring[-pad:], ring[:, :pad].T, ring[:, -pad:].T)):
+                continue
+        else:
+            continue
+
+        # Known dialogs take precedence, including picture checks with blue frames.
+        if any(detect(frame) is not None for detect in
+               (minigame, fish_caught, item_found, quick_check, grid_check,
+                challenge_panel, quick_check_header)):
+            return None
+        return x, y, w, h
     return None
 
 

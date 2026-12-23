@@ -50,6 +50,28 @@ class Classify(unittest.TestCase):
 
 
 class Minigame(unittest.TestCase):
+    def test_scaled_deadband(self):
+        self.assertEqual(v.scaled_deadband(6, 806), 6)
+        self.assertEqual(v.scaled_deadband(6, 1612), 12)
+        self.assertAlmostEqual(v.scaled_deadband(6, 537), 4, delta=0.01)
+        self.assertEqual(v.scaled_deadband(0, 806), 0)
+        self.assertEqual(v.scaled_deadband(-1, 806), 0)
+        self.assertEqual(v.scaled_deadband(6, 100), 3)
+        self.assertEqual(v.scaled_deadband(6, 3000), 15)
+
+    def test_scaled_track_positions(self):
+        for name in ('minigame_in_box.jpg', 'minigame_outside.jpg', 'minigame_full.jpg'):
+            image = frame(name)
+            original = v.minigame(image)
+            self.assertEqual(original.width, 806)
+            for scale in (2 / 3, 4 / 3, 2):
+                with self.subTest(name=name, scale=scale):
+                    game = v.minigame(cv2.resize(image, None, fx=scale, fy=scale))
+                    self.assertAlmostEqual(game.fish, original.fish * scale, delta=2)
+                    self.assertAlmostEqual(game.box_centre, original.box_centre * scale, delta=2)
+                    self.assertEqual(game.fish_in_box, original.fish_in_box)
+                    self.assertAlmostEqual(game.progress, original.progress, delta=0.01)
+
     def test_fish_inside_box(self):
         game = v.minigame(frame('minigame_in_box.jpg'))
         self.assertEqual((game.left, game.right), (557, 1363))
@@ -103,6 +125,7 @@ class Minigame(unittest.TestCase):
         image = cv2.copyMakeBorder(crop, 0, 829, 0, 0, cv2.BORDER_REPLICATE)
         state, game = v.analyse(image)
         self.assertEqual(state, 'minigame')
+        self.assertEqual(game.width, 1014)
         self.assertAlmostEqual(game.fish, 1002, delta=5)
         self.assertTrue(game.fish_in_box)
         self.assertAlmostEqual(game.box_centre, 1015, delta=5)
@@ -116,6 +139,31 @@ class Minigame(unittest.TestCase):
 
 
 class Dialogs(unittest.TestCase):
+    def test_known_frames_are_not_blocking_modals(self):
+        for path in sorted(FIX.iterdir()):
+            if path.suffix.lower() in ('.png', '.jpg', '.jpeg', '.webp'):
+                with self.subTest(name=path.name):
+                    self.assertIsNone(v.blocking_modal(frame(path.name)))
+
+    def test_blocking_modal(self):
+        image = frame('idle.jpg')
+        image[:] = (60, 60, 60)
+        image[420:660, 720:1200] = v.DIALOG_BG[::-1]
+        self.assertIsNone(v.blocking_modal(image))
+        for colour in (v.BUTTON_BLUE, (235, 60, 45), (255, 174, 0)):
+            with self.subTest(colour=colour):
+                image[580:624, 880:1040] = colour[::-1]
+                self.assertEqual(v.blocking_modal(image), (720, 420, 480, 240))
+        image[580:624, 740:860] = v.BUTTON_BLUE[::-1]
+        self.assertIsNone(v.blocking_modal(image))
+
+    def test_small_framed_modal(self):
+        image = frame('idle.jpg')
+        image[:] = (60, 60, 60)
+        image[456:624, 796:1124] = v.CHALLENGE_FRAME[::-1]
+        image[460:620, 800:1120] = v.DIALOG_BG[::-1]
+        self.assertEqual(v.blocking_modal(image), (800, 460, 320, 160))
+
     def test_sell_keep(self):
         sell, keep = v.fish_caught(frame('caught.jpg'))
         self.assertLess(sell.centre[0], keep.centre[0])

@@ -41,12 +41,6 @@ def send_toggle():
 
 
 def diagnose():
-    import gm_license
-    if gm_license.is_enabled():
-        ok, reason = gm_license.verify_saved()
-        if not ok:
-            print(f'License required: {reason}', file=sys.stderr)
-            return 2
     import gm_core
     from gm_config import load_cfg
     output, frame = gm_core.capture_game(load_cfg(), print)

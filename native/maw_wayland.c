@@ -267,6 +267,7 @@ void maw_close(struct context *ctx) {
     if (ctx->keyboard) {
         for (int code = 0; code < 256; ++code)
             if (ctx->held[code]) zwp_virtual_keyboard_v1_key(ctx->keyboard, (uint32_t)now_ms(), code, 0);
+        zwp_virtual_keyboard_v1_modifiers(ctx->keyboard, 0, 0, 0, 0);
         zwp_virtual_keyboard_v1_destroy(ctx->keyboard);
         wl_display_flush(ctx->display);
     }
@@ -338,6 +339,10 @@ int maw_key(struct context *ctx, uint32_t code, int down) {
     if (ctx->held[code] == (bool)down) return 0;
     zwp_virtual_keyboard_v1_key(ctx->keyboard, (uint32_t)now_ms(), code, !!down);
     ctx->held[code] = !!down;
+    if (code == 29 || code == 97) { /* KEY_LEFTCTRL / KEY_RIGHTCTRL */
+        uint32_t mods = (ctx->held[29] || ctx->held[97]) ? 0x04 : 0;
+        zwp_virtual_keyboard_v1_modifiers(ctx->keyboard, mods, 0, 0, 0);
+    }
     return sync_display(ctx);
 }
 int maw_button(struct context *ctx, int down) {

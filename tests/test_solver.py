@@ -481,7 +481,26 @@ class Captcha(unittest.TestCase):
 
 
 class EventCaptures(unittest.TestCase):
-    """White-washed mid-fade captures must be rejected so the brain waits for a settled frame."""
+    """Recorded Quick checks, including mid-fade captures that must be rejected."""
+
+    def test_water_does_not_win_over_jumping_fish(self):
+        for name, x, y in [('tuna_splash', 240, 332), ('goldfish_water', 68, 304),
+                           ('goldfish_splash', 772, 303), ('tuna_low', 912, 355)]:
+            with self.subTest(name):
+                fish = s.find_fish(frame(name + '.webp'))
+                self.assertEqual(len(fish), 3)
+                self.assertAlmostEqual(fish[-1][-2], x, delta=29)
+                self.assertAlmostEqual(fish[-1][-1], y, delta=24)
+
+    def test_recorded_prompts(self):
+        cases = [('math_chat', '26'), ('math_scenery', '31'), ('number_touching', '6655'),
+                 ('letters_crossed', 'GLFGK'), ('count_shapes', '7'), ('odd_circle', 'Box 2')]
+        for name, answer in cases:
+            with self.subTest(name):
+                image = frame(name + '.webp')
+                plan = s.solve(image, *v.analyse(image))
+                self.assertIsNotNone(plan)
+                self.assertEqual(plan.get('text', plan.get('part')), answer)
 
     def test_white_washed_event_captures_are_rejected(self):
         for name in ('picture_tiny_event.jpg', 'picture_sparse_event.jpg'):

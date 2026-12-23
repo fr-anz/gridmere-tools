@@ -95,7 +95,9 @@ def _question_window(frame, box):
         x0 = max(box.x - int(0.7 * box.w), 0)
         x1 = min(box.x + int(2.8 * box.w), fw)
         top = max(box.y - 150, 0)
-    return x0, top, x1, box.y
+    # Scenery and chat outside the panel can add yellow rows above/below
+    # the equation. Keep the question inside the input's dialog column.
+    return max(x0, box.x - box.w // 10), top, min(x1, box.x + 3 * box.w), box.y
 
 
 def _question_line(frame, box):
@@ -344,11 +346,11 @@ def _typed_canvas_kind(frame, canvas):
     if not y_text and not f_text:
         return 'letters'
     both = y_text + ' ' + f_text
-    if any(tok in y_text for tok in ('ODD', 'SHAPE')):
+    if 'ODD' in y_text:
         return None
     if (any(tok in both for tok in ('HOWMANY', 'TIMES', 'DOESNOTCOUNT', 'TOP-LEFT', 'TOPLEFT'))
             or 'BOX' in y_text):
-        return 'count_digit'
+        return 'count_shape' if 'SHAPE' in both else 'count_digit'
     if any(tok in both for tok in ('LARGEST', 'BIGGEST', 'HIGHEST', 'GREATEST')):
         return 'largest'
     if any(tok in both for tok in ('SMALLEST', 'LOWEST')):
@@ -381,7 +383,7 @@ def _count_mask_holes(sub, min_area=40):
     )
 
 
-def _extract_letter_glyphs(canvas):
+def _extract_letter_glyphs(canvas, separate_colours=False):
     """Extract solid and hollow letter masks from a noisy captcha canvas, sorted left-to-right."""
     if canvas.size == 0:
         return []
@@ -578,7 +580,11 @@ def _extract_letter_glyphs(canvas):
                 glyphs.append(cand)
 
     all_layers = layers + ([thin_fg] if thin_fg.sum() >= 50 else [])
-    hollow_cands = [g for layer in all_layers for ck in (c3, c5) for g in _hollow_from_layer(layer, ck)]
+    kernels = (c3, c5)
+    if separate_colours:
+        all_layers = layers
+        kernels += (np.ones((5, 5), np.uint8),)
+    hollow_cands = [g for layer in all_layers for ck in kernels for g in _hollow_from_layer(layer, ck)]
     _merge_cands(hollow_cands, bbox_dedup=True, prefer_holes=True)
 
     broken_cands = [g for layer in all_layers for g in _broken_hollow_from_layer(layer)]
@@ -607,12 +613,62 @@ def _glyph_strip(glyphs, gap, target_h=None):
     return strip
 
 
+def _separate_digits(pic):
+    """Recover differently coloured touching digits, then straighten their masks."""
+    digits = []
+    for _, x, y, w, h, mask in _extract_letter_glyphs(pic, separate_colours=True):
+        centre, _, angle = cv2.minAreaRect(cv2.findNonZero(mask))
+        angle = (angle + 45) % 90 - 45
+        upright = cv2.warpAffine(mask, cv2.getRotationMatrix2D(centre, angle, 1), (w, h))
+        left, top, width, height = cv2.boundingRect(upright)
+        sub = upright[top:top + height, left:left + width]
+        digits.append((int(sub.sum()), x + left, y + top, width, height, sub))
+    return digits
+
+
+def _restore_strokes(pic, glyphs):
+    """Reconnect a narrow vertical stem to a same-colour foot cut by a line."""
+    canvas = cv2.resize(pic, (round(pic.shape[1] * 240 / pic.shape[0]), 240))
+    result = list(glyphs)
+    for i, (_, x, y, w, h, mask) in enumerate(glyphs):
+        if w > h * 0.3:
+            continue
+        colour = np.median(canvas[y:y + h, x:x + w][mask > 0], axis=0)
+        left, top = max(0, x - w // 2), max(0, y - h // 6)
+        right = min(x + h, glyphs[i + 1][1] if i + 1 < len(glyphs) else canvas.shape[1])
+        roi = canvas[top:y + h + h // 2, left:right]
+        same = (np.linalg.norm(roi - colour, axis=2) < 65).astype(np.uint8)
+        joined = cv2.morphologyEx(same, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+        _, labels, stats, _ = cv2.connectedComponentsWithStats(joined)
+        for j, (bx, by, bw, bh, area) in enumerate(stats[1:], 1):
+            if bw >= 2 * w and bh > h and by + top <= y + h // 4:
+                sub = (labels[by:by + bh, bx:bx + bw] == j).astype(np.uint8)
+                result[i] = (area, left + bx, top + by, bw, bh, sub)
+                break
+    return result
+
+
 def read_code_canvas(pic, whitelist='ABCDEFGHIJKLMNOPQRSTUVWXYZ'):
     """Read uppercase letters or digits from a noisy captcha canvas, or None if uncertain."""
     glyphs = _extract_letter_glyphs(pic)
     if not (2 <= len(glyphs) <= 8):
         return None
-    strip_tight = _glyph_strip(glyphs, gap=10, target_h=110)
+    answer = _read_glyphs(glyphs, whitelist)
+    if answer:
+        return answer
+    if whitelist.isdigit() and any(g[3] > g[4] * 1.15 for g in glyphs):
+        digits = _separate_digits(pic)
+        if len(glyphs) < len(digits) <= 8:
+            return _read_glyphs(digits, whitelist, native_height=True)
+    elif whitelist.isalpha():
+        repaired = _restore_strokes(pic, glyphs)
+        if any(a is not b for a, b in zip(glyphs, repaired)):
+            return _read_glyphs(repaired, whitelist, gap=18)
+    return None
+
+
+def _read_glyphs(glyphs, whitelist, native_height=False, gap=10):
+    strip_tight = _glyph_strip(glyphs, gap=gap, target_h=None if native_height else 110)
     strip_wide = _glyph_strip(glyphs, gap=18)
     allowed = set(whitelist)
     readings = []
@@ -876,6 +932,8 @@ def solve_typed(frame, data):
             answer = read_code_canvas(pic, whitelist='0123456789')
         elif kind in ('largest', 'smallest'):
             answer = read_extreme_number_canvas(pic, want=kind)
+        elif kind == 'count_shape':
+            answer = read_shape_count_canvas(pic)
         elif kind == 'count_digit':
             answer = read_digit_count_canvas(pic)
         else:
@@ -1152,22 +1210,22 @@ def _stage1_bank():
     return _STAGE1_BANK
 
 
-def _stage2_bank(species):
-    entry = _STAGE2_BANKS.get(species)
+def _stage2_bank(species, scale=_STAGE2_SCALE):
+    entry = _STAGE2_BANKS.get((species, scale))
     if entry is None:
-        entry = _build_species_bank(species, _STAGE2_SCALE, _STAGE2_SCALES, _STAGE2_ANGLES)
-        _STAGE2_BANKS[species] = entry
+        entry = _build_species_bank(species, scale, _STAGE2_SCALES, _STAGE2_ANGLES)
+        _STAGE2_BANKS[species, scale] = entry
     return entry
 
 
-def _prep_band(pimg, render_scale):
+def _prep_band(pimg, render_scale, bottom=0.655):
     ph, pw = pimg.shape[:2]
     k = pw / 554.0
     nw = max(16, round(554 * render_scale))
     nh = max(16, round(ph / k * render_scale))
     small = cv2.resize(pimg, (nw, nh), interpolation=cv2.INTER_AREA)
     y0 = int(round(nh * 0.17))
-    y1 = int(round(nh * 0.655))
+    y1 = int(round(nh * bottom))
     band = small[y0:y1].astype(np.float32)
     gray = 0.114 * band[:, :, 0] + 0.587 * band[:, :, 1] + 0.299 * band[:, :, 2]
     g_sq = gray * gray
@@ -1295,14 +1353,33 @@ def find_fish(pimg):
             best_val = val
             best_dets = top
 
+    # Ripples can produce three tiny matches, outranking two actual fish.
+    # Recheck both leading species at higher resolution when no large fish
+    # was found. Include low jumps that extend below the usual waterline.
+    scale = _STAGE2_SCALE
+    if not any(hit[5] >= 50 * scale for hit in best_dets):
+        fine = 0.85
+        band, gray, gsq, isq, y0, k, v_full = _prep_band(pimg, fine, bottom=0.72)
+        best_score = 0
+        for coarse, species in sp_scores[:2]:
+            if coarse <= 0:
+                continue
+            hits = _nms(_match_species(band, gray, gsq, isq, _stage2_bank(species, fine),
+                                       y0, v_full, fine, k, min_score=-0.05))[:3]
+            if len(hits) != 3 or max(h[5] for h in hits) < 50 * fine:
+                continue
+            score = sum(h[1] for h in hits)
+            if score > best_score:
+                best_score, best_dets, scale = score, hits, fine
+
     fish = []
     for _rank, _score, area, x, y, tw, th, cx, cy in best_dets:
-        rx = max(0, min(pw - 1, round(x / _STAGE2_SCALE * k)))
-        ry = max(0, min(ph - 1, round(y / _STAGE2_SCALE * k)))
-        rw = max(1, min(pw - rx, round(tw / _STAGE2_SCALE * k)))
-        rh = max(1, min(ph - ry, round(th / _STAGE2_SCALE * k)))
-        rcx = max(rx, min(rx + rw - 1, round(cx / _STAGE2_SCALE * k)))
-        rcy = max(ry, min(ry + rh - 1, round(cy / _STAGE2_SCALE * k)))
+        rx = max(0, min(pw - 1, round(x / scale * k)))
+        ry = max(0, min(ph - 1, round(y / scale * k)))
+        rw = max(1, min(pw - rx, round(tw / scale * k)))
+        rh = max(1, min(ph - ry, round(th / scale * k)))
+        rcx = max(rx, min(rx + rw - 1, round(cx / scale * k)))
+        rcy = max(ry, min(ry + rh - 1, round(cy / scale * k)))
         rarea = max(1, round(area * k * k))
         fish.append((rx, ry, rw, rh, rarea, rcx, rcy))
     fish.sort(key=lambda f: -f[4])
@@ -1429,6 +1506,42 @@ def _grid_ref_shape(pic):
     return (rx, ry, rw, rh), clean
 
 
+def read_shape_count_canvas(pic):
+    """Compare each filled silhouette to the reference, counting each location once."""
+    ref = _grid_ref_shape(pic)
+    if ref is None:
+        return None
+    (x, y, w, h), target = ref
+    sil = _norm_silhouette(target)
+    props = _contour_props(sil) if sil is not None else None
+    if props is None:
+        return None
+    rotations = _ref_rotations(sil)
+    bg = np.median(pic.reshape(-1, 3), axis=0)
+    mask = (np.linalg.norm(pic.astype(np.float32) - bg, axis=2) > 55).astype(np.uint8)
+    pad = max(3, round(min(w, h) * 0.1))
+    mask[:y + h + pad, :x + w + pad] = 0
+    # Fill hollow shapes before opening so the thin crossing lines disappear
+    # without erasing the outlines themselves.
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    cv2.drawContours(mask, contours, -1, 1, -1)
+    k = max(5, round(pic.shape[0] * 0.04) | 1)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN,
+                            cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(mask)
+    scores = []
+    for i in range(1, n):
+        x, y, w, h, area = stats[i]
+        if min(w, h) < 2 * k or area < 3 * k * k:
+            continue
+        shape = (labels[y:y + h, x:x + w] == i).astype(np.uint8)
+        scores.append(_shape_score(shape, rotations, *props))
+    if not scores or any(0.72 <= score < _GRID_MIN_SCORE for score in scores):
+        return None
+    return str(sum(score >= _GRID_MIN_SCORE for score in scores))
+
+
 def _grid_cell_candidates(pic, ref_box):
     ph, pw = pic.shape[:2]
     rx, ry, rw, rh = ref_box
@@ -1526,17 +1639,18 @@ def _box_shape_mask(sub):
     if sh < 16 or sw < 16:
         return None
     hsv = cv2.cvtColor(sub, cv2.COLOR_BGR2HSV)
-    sat = ((hsv[:, :, 1] >= 45) & (hsv[:, :, 2] < 245)).astype(np.uint8)
+    # Dark crossing lines can have high saturation after JPEG compression.
+    sat = ((hsv[:, :, 1] >= 45) & (hsv[:, :, 2] > 60) & (hsv[:, :, 2] < 245)).astype(np.uint8)
     non_white = (sub.min(axis=2) < 200).astype(np.uint8)
     # Mask out the box number digit in the top-left corner.
     sat[:int(sh * 0.32), :int(sw * 0.28)] = 0
     non_white[:int(sh * 0.32), :int(sw * 0.28)] = 0
     # Prefer saturated pixels when a coloured shape is present so crossing black lines vanish.
     sources = [sat, non_white] if int(sat.sum()) >= 60 else [non_white]
-    c3 = np.ones((3, 3), np.uint8)
+    bridge = np.ones((5, 5), np.uint8)
     min_side = min(sw, sh) * 0.16
     for src in sources:
-        closed = cv2.morphologyEx(src, cv2.MORPH_CLOSE, c3)
+        closed = cv2.morphologyEx(src, cv2.MORPH_CLOSE, bridge)
         nc, cl, cst, _ = cv2.connectedComponentsWithStats(closed, 8)
         best_mask, best_area = None, 0
         for j in range(1, nc):

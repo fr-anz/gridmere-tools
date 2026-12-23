@@ -23,6 +23,19 @@ class Config(unittest.TestCase):
             with self.subTest(bad), self.assertRaises(ValueError):
                 gm_config.parse_range(bad, 0, 2)
 
+    def test_every_setting_has_a_default(self):
+        valid_kinds = {'text', 'optional_text', 'bool', 'float', 'range'}
+        for key, label, kind, lo, hi, step in gm_config.SETTINGS:
+            with self.subTest(key):
+                self.assertIn(key, gm_config.APP_DEFAULTS)
+                self.assertIn(kind, valid_kinds)
+                self.assertTrue(label)
+                if kind == 'float':
+                    self.assertLessEqual(lo, gm_config.APP_DEFAULTS[key])
+                    self.assertLessEqual(gm_config.APP_DEFAULTS[key], hi)
+                elif kind == 'bool':
+                    self.assertIsInstance(gm_config.APP_DEFAULTS[key], bool)
+
     def test_lifetime_folds_session_into_saved_totals(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'stats.json'

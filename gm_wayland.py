@@ -139,7 +139,8 @@ KEYCODES = dict(zip('1234567890', range(2, 12)))
 KEYCODES.update(zip('qwertyuiop', range(16, 26)))
 KEYCODES.update(zip('asdfghjkl', range(30, 39)))
 KEYCODES.update(zip('zxcvbnm', range(44, 51)))
-KEYCODES.update({' ': 57, 'space': 57, 'left': 105, 'right': 106, 'esc': 1, 'enter': 28})
+KEYCODES.update({' ': 57, 'space': 57, 'left': 105, 'right': 106, 'esc': 1, 'enter': 28,
+                 'ctrl': 29, 'backspace': 14})
 
 
 class WaylandIO(Connection):

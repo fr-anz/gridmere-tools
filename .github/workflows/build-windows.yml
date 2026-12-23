@@ -56,19 +56,6 @@ jobs:
           echo "version=$ver" >> $env:GITHUB_OUTPUT
           echo "create_release=$makeRelease" >> $env:GITHUB_OUTPUT
 
-      - name: Verify license secrets are set
-        shell: pwsh
-        env:
-          LICENSE_API_URL: ${{ secrets.LICENSE_API_URL }}
-          LICENSE_PUBLIC_KEY: ${{ secrets.LICENSE_PUBLIC_KEY }}
-        run: |
-          if (-not $env:LICENSE_API_URL) {
-            throw "Missing repo secret LICENSE_API_URL. Set it in Settings -> Secrets -> Actions or via 'gh secret set LICENSE_API_URL'."
-          }
-          if (-not $env:LICENSE_PUBLIC_KEY) {
-            throw "Missing repo secret LICENSE_PUBLIC_KEY. Set it via 'gh secret set LICENSE_PUBLIC_KEY'."
-          }
-
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -112,21 +99,16 @@ jobs:
       - name: Run Windows unit tests
         shell: pwsh
         run: |
-          python -m unittest tests/test_windows.py tests/test_license.py tests/test_updater.py tests/test_config.py tests/test_brain.py -v
+          python -m unittest tests/test_windows.py tests/test_config.py tests/test_brain.py tests/test_diagnostics.py tests/test_alerts.py -v
 
       - name: Compile GridmereFisher.exe
         shell: pwsh
-        env:
-          LICENSE_API_URL: ${{ secrets.LICENSE_API_URL }}
-          LICENSE_PUBLIC_KEY: ${{ secrets.LICENSE_PUBLIC_KEY }}
         run: |
           $bundler = "${{ inputs.bundler || 'nuitka' }}"
           $argsList = @(
             "build_windows.py",
             "--version", "${{ steps.meta.outputs.version }}",
-            "--bundler", $bundler,
-            "--api-url", $env:LICENSE_API_URL,
-            "--public-key", $env:LICENSE_PUBLIC_KEY
+            "--bundler", $bundler
           )
           $tessDir = "${{ steps.tess.outputs.dir }}"
           if ($tessDir -and (Test-Path "$tessDir\tesseract.exe")) {
@@ -148,10 +130,6 @@ jobs:
           ## Gridmere Fisher v${{ steps.meta.outputs.version }}
           - **File:** ``GridmereFisher.exe`` ($sizeMb MB)
           - **SHA-256:** ``$sha``
-          - **Publish update command (after uploading .exe to your HTTPS host):**
-            ``````bash
-            node license-worker/scripts/admin.mjs release ${{ steps.meta.outputs.version }} https://YOUR_HOST/GridmereFisher-${{ steps.meta.outputs.version }}.exe $sha "Release notes"
-            ``````
           "@ >> $env:GITHUB_STEP_SUMMARY
 
       - name: Upload Windows executable artifact

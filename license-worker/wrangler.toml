@@ -1,9 +1,0 @@
-name = "gridmere-fisher-license"
-main = "src/worker.js"
-compatibility_date = "2025-05-01"
-
-[[d1_databases]]
-binding = "DB"
-database_name = "gridmere-licenses"
-# Run `npx wrangler d1 create gridmere-licenses` and paste the database_id below:
-database_id = "e7fb203b-699d-4b98-8e10-66b9c14616b0"

@@ -117,13 +117,6 @@ def main():
         import gm_x11
         gm_x11.init_threads()
     APP_DIR.mkdir(parents=True, exist_ok=True)
-    import gm_license
-    if gm_license.is_enabled():
-        ok, reason = gm_license.verify_saved()
-        if not ok:
-            log(f'License check failed: {reason}')
-            emit('running', value=False)
-            sys.exit(2)
     gm_core.group_events()
     runner = Runner()
     emit('running', value=False)

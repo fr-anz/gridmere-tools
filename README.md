@@ -35,84 +35,19 @@ under the Python that has OpenCV.
    Administrator, run Gridmere Fisher as Administrator too so Windows allows
    `SendInput`.
 
-## Licensing (Cloudflare Worker + D1) & Packaging as `.exe`
-
-The `license-worker/` directory contains a Cloudflare Worker backed by **D1**
-(SQLite) for atomic 1-time-use license keys bound to each buyer's machine ID
-(HWID) and signed with **Ed25519** (the Worker holds the private key; the
-compiled `.exe` embeds only the public key).
-
-### 1. Deploy the Cloudflare Worker
-
-```bash
-cd license-worker
-npx wrangler login
-npx wrangler d1 create gridmere-licenses
-```
-
-Paste the printed `database_id` into `license-worker/wrangler.toml`, then initialize
-the table, generate your signing keys, upload the secrets, and deploy:
-
-```bash
-npm run db:init:remote
-npm run keygen
-npx wrangler secret put SIGNING_PRIVATE_KEY
-npx wrangler secret put ADMIN_SECRET
-npm run deploy
-```
-
-Save `ADMIN_SECRET` and `LICENSE_PUBLIC_KEY` from `npm run keygen`.
-
-### 2. Manage 1-time license keys
-
-```bash
-export LICENSE_API_URL="https://gridmere-fisher-license.<your-subdomain>.workers.dev"
-export ADMIN_SECRET="<your-admin-secret>"
-
-node license-worker/scripts/admin.mjs generate 5 "batch 1"   # creates 5 one-time keys
-node license-worker/scripts/admin.mjs list                   # view status & bound machines
-node license-worker/scripts/admin.mjs revoke GMF-XXXX-XXXX-XXXX
-node license-worker/scripts/admin.mjs reset  GMF-XXXX-XXXX-XXXX  # unbind HWID if user changes PC
-```
-
-### 3. Compile a native Windows `.exe` (Nuitka)
+## Packaging as `.exe`
 
 Run this on Windows so Nuitka compiles the Python source into native C / machine
-code (rather than bundling extractable `.pyc` bytecode):
+code:
 
 ```powershell
 pip install -r requirements.txt nuitka ordered-set zstandard
-python build_windows.py `
-  --version 1.0.0 `
-  --api-url https://gridmere-fisher-license.<your-subdomain>.workers.dev `
-  --public-key <LICENSE_PUBLIC_KEY>
+python build_windows.py --version 1.0.0
 ```
 
 The standalone executable is written to `dist\GridmereFisher.exe` along with its
 SHA-256 digest. Pass `--tesseract-dir "C:\Program Files\Tesseract-OCR"` if you
-want to embed Tesseract OCR inside the `.exe` too. On first run, the buyer
-enters their `GMF-XXXX-XXXX-XXXX` key once; the Worker atomically marks it
-`redeemed`, binds it to their Windows machine ID, and rejects reuse on any other
-PC.
-
-### 4. Publish an auto-update
-
-Build the next version (e.g. `--version 1.0.1`), upload `dist\GridmereFisher.exe`
-to your HTTPS host (Cloudflare R2, GitHub Releases, etc.), then publish the
-signed manifest to the Worker:
-
-```bash
-node license-worker/scripts/admin.mjs release \
-  1.0.1 \
-  https://your-host.example.com/GridmereFisher-1.0.1.exe \
-  dist/GridmereFisher.exe \
-  "Faster Quick Check solver"
-```
-
-Pass `--mandatory` to force the update dialog on launch. Existing Windows
-`.exe` installs check `/api/update` automatically on startup, verify the
-Ed25519 signature and SHA-256 checksum, replace themselves cleanly, and restart
-with saved settings and license intact.
+want to embed Tesseract OCR inside the `.exe` too.
 
 ## The window
 
@@ -258,7 +193,7 @@ Keep the game's workspace visible: a hidden window cannot be captured.
 Add to the `binds` block of your niri config:
 
 ```kdl
-F8 { spawn "python" "/home/franz/Downloads/Gridmere-Fisher/gridmere_fisher.py" "--toggle"; }
+F8 { spawn "python" "/path/to/Gridmere-Fisher/gridmere_fisher.py" "--toggle"; }
 ```
 
 ## Diagnostics
@@ -277,12 +212,9 @@ Check screenshots.
 | --- | --- |
 | `gridmere_fisher.py` | Entry point: opens the window, `--toggle`, `--diagnose` |
 | `gm_ui.py` | GTK4/libadwaita window (Linux system Python) |
-| `gm_ui_tk.py` | Cross-platform Tkinter window + license activation gate (Windows default, `--tk` on Linux) |
+| `gm_ui_tk.py` | Cross-platform Tkinter window (Windows default, `--tk` on Linux) |
 | `gm_win32.py` | Native Windows backend: DPI awareness, window focus, GDI capture and `SendInput` IO |
-| `gm_license.py` | Machine ID (HWID), Worker activation/verification and Ed25519 signature check |
-| `gm_updater.py` | Signed auto-updater: checks `/api/update`, verifies SHA-256, swaps & restarts `.exe` |
-| `build_windows.py` | Compiles `GridmereFisher.exe` via Nuitka with embedded version & license config |
-| `license-worker/` | Cloudflare Worker + D1 backend and admin CLI for 1-time license keys |
+| `build_windows.py` | Compiles `GridmereFisher.exe` via Nuitka |
 | `gm_runner.py` | Macro process the window drives over JSON lines |
 | `gm_core.py` | Capture, input and the fishing loop |
 | `gm_config.py` | Settings, file paths and all-time stats (no OpenCV) |
@@ -292,6 +224,9 @@ Check screenshots.
 | `sprites/` | The game's fish chart: 25 sprites + masks + `palette.json` body colours |
 | `quick_check_header.png` | Template of the Quick check title (1080p) |
 | `gm_brain.py` | State machine deciding keys and clicks |
+| `gm_diagnostics.py` | Lossless failure/loss capture helpers and minigame frame ring buffer |
+| `gm_alerts.py` | Optional webhooks (Discord/ntfy/HTTP), sound alerts, watchdog, limits & breaks |
+| `bench/check_events.py` | Replay CLI to test the Quick check solver against saved event screenshots |
 | `gm_niri.py` | Finds/focuses `gridmere.exe`, maps output pixels to pointer space |
 | `gm_x11.py` | Background input: XTEST keys/clicks plus X focus on the game window |
 | `run_game.sh` | Starts Gridmere in its own fullscreen Xwayland (`:5`) on the laptop screen |

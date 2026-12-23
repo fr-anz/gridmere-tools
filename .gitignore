@@ -8,6 +8,3 @@ build/
 *.dist/
 *.onefile-build/
 *.spec
-license-worker/.dev.vars
-license-worker/.wrangler/
-license-worker/node_modules/

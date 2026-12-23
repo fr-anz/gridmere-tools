@@ -159,6 +159,17 @@ class BrainTest(unittest.TestCase):
         b.update('caught', DIALOG, 11.0)
         self.assertEqual((b.losses, b.catches), (0, 2))
 
+    def test_no_bite_streak_resets_on_fishing_activity(self):
+        for state, data in [('bite', None), ('minigame', game(850, 800)),
+                            ('caught', DIALOG), ('item', DIALOG[0])]:
+            with self.subTest(state=state):
+                b = Brain(FIXED, FakeIO())
+                for t in (0, 61, 63, 124):
+                    b.update('idle', None, t)
+                self.assertEqual(b.consecutive_no_bites, 2)
+                b.update(state, data, 125)
+                self.assertEqual(b.consecutive_no_bites, 0)
+
     def test_bite_timeout_recasts(self):
         b, io = self.brain, self.io
         b.update('idle', None, 0)
@@ -230,6 +241,40 @@ class Solving(unittest.TestCase):
         b.update('idle', None, 12.1)
         self.assertEqual(io.events[-1], CAST)
 
+    def test_typed_retry_clears_previous_answer(self):
+        b = self.brain
+        self.plans.extend([TYPE_PLAN, dict(TYPE_PLAN, text='38')])
+        for t in (10, 11, 15, 16):
+            b.update('quick_check', DIALOG, t, frame=object())
+        self.assertEqual(self.io.events, [
+            ('click', 693, 572), ('tap', '2'), ('tap', '7'), ('click', 687, 650),
+            ('click', 693, 572), ('down', 'ctrl'), ('tap', 'a'), ('up', 'ctrl'),
+            ('tap', 'backspace'), ('tap', '3'), ('tap', '8'), ('click', 687, 650)])
+        b.update('idle', None, 17)
+        self.assertEqual((b.checks_solved, b.checks_retried, b.checks_failed), (1, 1, 0))
+
+    def test_box_focus_alone_does_not_count_as_solved(self):
+        self.plans.append(TYPE_PLAN)
+        self.brain.update('quick_check', DIALOG, 10, frame=object())
+        self.brain.update('quick_check', DIALOG, 10.5, frame=object())
+        self.brain.update('idle', None, 10.55)
+        self.assertEqual(self.brain.checks_solved, 0)
+
+    def test_shift_is_ignored_only_during_close(self):
+        b = self.brain
+        self.plans.extend([{'kind': 'click', 'point': (x, 300)} for x in (200, 300, 400)])
+        b.update('quick_check', (100, 100, 500, 300), 10, frame=object())
+        b.update('quick_check', (150, 100, 500, 300), 10.4, frame=object())
+        b.update('quick_check', (150, 100, 500, 300), 11, frame=object())
+        self.assertEqual(self.io.clicks(), [('click', 300, 300)])
+        shifted = (190, 100, 500, 300)
+        b.update('quick_check', shifted, 11.2, frame=object())
+        self.assertEqual(len(self.plans), 1)
+        b.update('quick_check', shifted, 11.7, frame=object())
+        self.assertFalse(self.plans)
+        b.update('quick_check', shifted, 12.3, frame=object())
+        self.assertEqual(self.io.clicks()[-1], ('click', 400, 300))
+
     def test_clicks_a_picture_answer(self):
         b, io = self.brain, self.io
         self.plans.append({'kind': 'click', 'point': (300, 300)})
@@ -259,6 +304,7 @@ class Solving(unittest.TestCase):
         self.assertEqual(b.mode, 'solving')
         b.update('quick_check', DIALOG, 19.5, frame=object())     # give up
         self.assertEqual(b.mode, 'paused')
+        self.assertEqual(b.checks_failed, 1)
         self.assertIn(('present',), io.events)
         self.assertIn(('notify',), io.events)
         b.update('idle', None, 20.0)                              # human answered it
@@ -273,12 +319,21 @@ class Solving(unittest.TestCase):
         for t in (1.4, 2.2, 4.1):                  # will not parse, watch expires
             b.update('quick_check', DIALOG, t, frame=object())
         self.assertEqual(b.mode, 'paused')
+        self.assertEqual(b.checks_failed, 1)
         self.assertIn(('present',), io.events)
         self.assertIn(('notify',), io.events)
         self.assertNotIn(('restore',), io.events)
         b.update('idle', None, 5.0)
         b.update('idle', None, 6.2)
         self.assertEqual(io.events[-1], ('restore',))
+
+    def test_last_stable_frame_is_read_before_handoff(self):
+        b = self.brain
+        b.update('quick_check', DIALOG, 1.0, frame=object())
+        self.plans.append(TYPE_PLAN)
+        b.update('quick_check', DIALOG, 4.0, frame=object())
+        self.assertEqual(b.mode, 'solving')
+        self.assertNotIn(('present',), self.io.events)
 
     def test_mid_slide_check_solves_once_it_settles(self):
         b, io = self.brain, self.io
@@ -348,6 +403,17 @@ class Solving(unittest.TestCase):
         self.assertEqual(io.events[-1], ('click', 1165, 683))
         b.update('idle', None, 10.7)
         self.assertEqual(b.mode, 'cast')
+
+    def test_minigame_deadband_scales_with_track_width(self):
+        # 14 px deadband at 806 px track -> ~28 px at 1612 px track (2x width).
+        b, io = self.brain, self.io
+        b.cfg['deadband'] = 14.0
+        wide_inside = Minigame(100, 1712, 100, 200, (800, 1000), 920.0, True, 0.5)  # error = +20 px (< 28)
+        b.update('minigame', wide_inside, 1.0)
+        self.assertNotIn(('down', 'd'), io.events)
+        narrow_outside = Minigame(500, 1306, 100, 150, (800, 900), 870.0, True, 0.5)  # error = +20 px (> 14)
+        b.update('minigame', narrow_outside, 1.2)
+        self.assertEqual(io.events[-1], ('down', 'd'))
 
 
 if __name__ == '__main__':

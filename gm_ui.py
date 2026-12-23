@@ -345,17 +345,26 @@ class FisherWindow(Adw.ApplicationWindow):
         page.add(game)
 
         groups = [('Controls', None, ['left_key', 'right_key', 'catch_key']),
+                  ('Quick checks', None, ['solve_checks', 'solve_delay', 'type_gap']),
                   ('Fishing', None, ['deadband', 'lead', 'catch_at', 'cast_settle', 'bite_timeout',
                                      'result_timeout', 'resume_after', 'cast_jitter']),
                   ('Human-like timing', 'Seconds as min-max; a random value in between is used each time.',
-                   ['hook_delay', 'reel_delay', 'dialog_delay', 'recast_delay', 'steer_lag', 'key_hold'])]
+                   ['hook_delay', 'reel_delay', 'dialog_delay', 'recast_delay', 'steer_lag', 'key_hold']),
+                  ('Safety & alerts',
+                   'Limits are off at 0. Supports Discord, ntfy, and generic HTTP webhooks.',
+                   ['alert_sound', 'webhook_url', 'max_no_bite_timeouts', 'max_session_minutes',
+                    'max_session_catches', 'max_session_coins', 'break_every_minutes',
+                    'break_duration_minutes'])]
         spec = {key: (label, kind, lo, hi, step) for key, label, kind, lo, hi, step in SETTINGS}
         for title, description, keys in groups:
             group = Adw.PreferencesGroup(title=title, description=description)
             for key in keys:
                 label, kind, lo, hi, step = spec[key]
                 value = self.cfg[key]
-                if kind == 'float':
+                if kind == 'bool':
+                    row = Adw.SwitchRow(title=label, active=bool(value))
+                    row.connect('notify::active', lambda *a: self._schedule_save())
+                elif kind == 'float':
                     digits = 0 if step >= 1 else (1 if step >= 0.1 else 2)
                     row = Adw.SpinRow(title=label, digits=digits,
                                       adjustment=Gtk.Adjustment(lower=lo, upper=hi, step_increment=step,
@@ -378,10 +387,14 @@ class FisherWindow(Adw.ApplicationWindow):
         for key, (row, kind, lo, hi) in self.rows.items():
             row.remove_css_class('error')
             try:
-                if kind == 'float':
+                if kind == 'bool':
+                    new[key] = bool(row.get_active())
+                elif kind == 'float':
                     new[key] = round(row.get_value(), 4)
                 elif kind == 'range':
                     new[key] = parse_range(row.get_text(), lo, hi)
+                elif kind == 'optional_text':
+                    new[key] = row.get_text().strip()
                 else:
                     text = row.get_text().strip().lower()
                     if not text:
@@ -502,7 +515,12 @@ class FisherWindow(Adw.ApplicationWindow):
                       if s['success'] is not None else 'Waiting for the first result')
         c['rate'].set(f"{s['per_hour']:.0f}" if s['per_hour'] is not None else '—',
                       'Fish and items' if s['per_hour'] is not None else 'After one active minute')
-        c['time'].set(elapsed, 'Active fishing time')
+        solved = s.get('checks_solved', 0)
+        retried = s.get('checks_retried', 0)
+        failed = s.get('checks_failed', 0)
+        time_sub = (f'Checks: {solved} solved · {retried} retried · {failed} manual'
+                    if (solved or retried or failed) else 'Active fishing time')
+        c['time'].set(elapsed, time_sub)
         if s['ocr']:
             per_hour = s['blue_per_hour']
             earned = s['blue_earned']
